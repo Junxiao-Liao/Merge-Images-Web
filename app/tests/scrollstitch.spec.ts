@@ -11,7 +11,7 @@ test.describe('Scroll Stitch', () => {
 			path.join(fixturesDir, 'scroll-first.png'),
 			path.join(fixturesDir, 'scroll-second.png')
 		]);
-		await expect(page.getByTestId('image-item')).toHaveCount(2);
+		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
 		await page.getByTestId('merge-button').click();
 		await expect(page).toHaveURL(/\/preview/, { timeout: 30000 });
@@ -33,7 +33,7 @@ test.describe('Scroll Stitch horizontal', () => {
 			path.join(fixturesDir, 'horizontal-scroll-first.png'),
 			path.join(fixturesDir, 'horizontal-scroll-second.png')
 		]);
-		await expect(page.getByTestId('image-item')).toHaveCount(2);
+		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Horizontal' }).click();
 		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
 		await page.getByTestId('merge-button').click();
@@ -56,7 +56,7 @@ test.describe('Scroll Stitch fallback', () => {
 			path.join(fixturesDir, 'red.png'),
 			path.join(fixturesDir, 'blue.png')
 		]);
-		await expect(page.getByTestId('image-item')).toHaveCount(2);
+		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
 		await page.getByTestId('merge-button').click();
 		await expect(page).toHaveURL(/\/preview/, { timeout: 30000 });

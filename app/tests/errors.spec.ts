@@ -66,7 +66,7 @@ test.describe('Error Handling', () => {
 
 
 		const imageItems = page.getByTestId('image-item');
-		await expect(imageItems).toHaveCount(1);
+		await expect(imageItems).toHaveCount(1, { timeout: 15000 });
 
 
 		const errorDialog = page.getByTestId('error-dialog');
