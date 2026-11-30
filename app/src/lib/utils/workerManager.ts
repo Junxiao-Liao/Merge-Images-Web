@@ -1,7 +1,3 @@
-/**
- * Worker manager for WASM merge engine communication.
- */
-
 import { resolve } from '$app/paths';
 import type { MergeOptions, MergeResponse, MergeSuccess, MergeError } from '$lib/workers/types';
 
@@ -12,9 +8,6 @@ let worker: Worker | null = null;
 let workerReady = false;
 let pendingCallbacks: { onSuccess: SuccessCallback; onError: ErrorCallback } | null = null;
 
-/**
- * Get or create the worker instance.
- */
 function getWorker(): Worker {
 	if (!worker) {
 		worker = new Worker(new URL('$lib/workers/merge.worker.ts', import.meta.url), {
@@ -59,9 +52,6 @@ function getWorker(): Worker {
 	return worker;
 }
 
-/**
- * Wait for worker to be ready.
- */
 async function waitForReady(): Promise<void> {
 	getWorker();
 	if (workerReady) return;
@@ -86,6 +76,7 @@ export interface MergeCallbacks {
 function normalizeOptions(options: MergeOptions): MergeOptions {
 	return {
 		direction: options.direction,
+		mode: options.mode,
 		background: {
 			r: options.background.r,
 			g: options.background.g,
@@ -96,9 +87,6 @@ function normalizeOptions(options: MergeOptions): MergeOptions {
 	};
 }
 
-/**
- * Start a merge operation.
- */
 export async function mergeImages(
 	files: File[],
 	options: MergeOptions,
@@ -108,10 +96,8 @@ export async function mergeImages(
 
 	const w = getWorker();
 
-	// Store callbacks for response handling
 	pendingCallbacks = callbacks;
 
-	// Send merge request
 	w.postMessage({
 		type: 'MERGE_REQUEST',
 		files: [...files],
@@ -120,9 +106,6 @@ export async function mergeImages(
 	});
 }
 
-/**
- * Check if a merge is currently in progress.
- */
 export function isMerging(): boolean {
 	return pendingCallbacks !== null;
 }

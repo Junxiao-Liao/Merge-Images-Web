@@ -18,17 +18,17 @@ test.describe('Image Import', () => {
 	test('should import images via file picker', async ({ page }) => {
 		const fileInput = page.getByTestId('file-input');
 
-		// Upload test images
+
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'red.png'),
 			path.join(fixturesDir, 'blue.png')
 		]);
 
-		// Verify images appear in the list
+
 		const imageItems = page.getByTestId('image-item');
 		await expect(imageItems).toHaveCount(2);
 
-		// Verify drop zone is replaced with image list
+
 		await expect(page.getByTestId('drop-zone')).not.toBeVisible();
 	});
 
@@ -54,18 +54,18 @@ test.describe('Image Import', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([path.join(fixturesDir, 'red.png')]);
 
-		// Wait for image to appear with explicit timeout
+
 		await expect(page.getByTestId('image-item')).toHaveCount(1, { timeout: 10000 });
 
-		// Wait for the "Add More" button to be visible and stable
+
 		const addMoreButton = page.getByRole('button', { name: 'Add More Images' });
 		await expect(addMoreButton).toBeVisible({ timeout: 10000 });
 
-		// Find the hidden input for add more (it's the first file input after EmptyState is replaced)
+
 		const addMoreInput = page.locator('input[type="file"]').first();
 		await addMoreInput.setInputFiles([path.join(fixturesDir, 'blue.png')]);
 
-		// Verify total count
+
 		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 10000 });
 	});
 });

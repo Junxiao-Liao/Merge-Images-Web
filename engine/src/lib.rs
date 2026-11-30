@@ -1,9 +1,7 @@
-mod chrome_strip;
 mod dimension;
 mod error;
 mod exif;
 mod merge;
-mod overlap;
 mod scale;
 mod types;
 
@@ -13,33 +11,18 @@ pub use types::{BackgroundColor, Direction, MergeOptions};
 use js_sys::{Array, Object, Reflect, Uint8Array};
 use wasm_bindgen::prelude::*;
 
-/// Initialize the engine (for compatibility check).
 #[wasm_bindgen]
 pub fn greet() -> String {
     "merge-images-engine initialized".to_string()
 }
 
-/// Merges multiple images into a single output image.
-///
-/// # Arguments
-/// * `images_data` - JS Array of Uint8Array, each containing raw image bytes
-/// * `options` - JS Object with merge options:
-///   - `direction`: "vertical" | "horizontal" | "smart"
-///   - `background`: { r, g, b, a } (0-255 each)
-///   - `overlapSensitivity`: 0-100 (smart mode only)
-///
-/// # Returns
-/// * On success: Uint8Array containing PNG-encoded output
-/// * On error: throws a JS error with structured details
 #[wasm_bindgen]
 pub fn merge_images(images_data: &Array, options: &JsValue) -> Result<Uint8Array, JsValue> {
-    // Validate input array
     let length = images_data.length();
     if length == 0 {
         return Err(create_error_object(&MergeError::NoImages));
     }
 
-    // Parse images array with bounds checking, avoiding unnecessary copies
     let mut images: Vec<Vec<u8>> = Vec::with_capacity(length as usize);
     for i in 0..length {
         let item = images_data.get(i);
@@ -69,10 +52,8 @@ pub fn merge_images(images_data: &Array, options: &JsValue) -> Result<Uint8Array
         images.push(vec);
     }
 
-    // Parse options
     let merge_options = parse_options(options)?;
 
-    // Run merge
     match merge::merge(images, merge_options) {
         Ok(output_bytes) => {
             let result = Uint8Array::new_with_length(output_bytes.len() as u32);
@@ -83,7 +64,6 @@ pub fn merge_images(images_data: &Array, options: &JsValue) -> Result<Uint8Array
     }
 }
 
-/// Parses JS options object into MergeOptions.
 fn parse_options(options: &JsValue) -> Result<MergeOptions, JsValue> {
     let mut merge_options = MergeOptions::default();
 
@@ -91,18 +71,15 @@ fn parse_options(options: &JsValue) -> Result<MergeOptions, JsValue> {
         return Ok(merge_options);
     }
 
-    // Parse direction
     if let Ok(dir_val) = Reflect::get(options, &JsValue::from_str("direction"))
         && let Some(dir_str) = dir_val.as_string()
     {
         merge_options.direction = match dir_str.as_str() {
             "horizontal" => Direction::Horizontal,
-            "smart" => Direction::Smart,
             _ => Direction::Vertical,
         };
     }
 
-    // Parse background
     if let Ok(bg_val) = Reflect::get(options, &JsValue::from_str("background"))
         && !bg_val.is_undefined()
         && !bg_val.is_null()
@@ -128,7 +105,6 @@ fn parse_options(options: &JsValue) -> Result<MergeOptions, JsValue> {
     Ok(merge_options)
 }
 
-/// Gets a u8 field from a JS object.
 fn get_u8_field(obj: &JsValue, field: &str) -> Option<u8> {
     Reflect::get(obj, &JsValue::from_str(field))
         .ok()
@@ -137,7 +113,6 @@ fn get_u8_field(obj: &JsValue, field: &str) -> Option<u8> {
         .map(|n| n.clamp(0.0, 255.0) as u8)
 }
 
-/// Creates a structured JS error object from a MergeError.
 fn create_error_object(error: &MergeError) -> JsValue {
     let obj = Object::new();
 
@@ -152,7 +127,6 @@ fn create_error_object(error: &MergeError) -> JsValue {
         &JsValue::from_str(&error.to_string()),
     );
 
-    // Add error-specific details
     if let MergeError::DecodeError {
         index, file_name, ..
     } = error

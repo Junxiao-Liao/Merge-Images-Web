@@ -1,14 +1,15 @@
-# AGENTS.md — MergeImages v2
+# AGENTS.md — Merge Images Web
 
 ## Project structure
-- `/engine` — Rust/WASM merge engine
+- `/engine` — Rust/WASM merge engine for direct concatenation and encoding
 - `/app` — SvelteKit frontend
-  - `/src/lib/components` — UI components (ImageMerger, EmptyState, ImageList, etc.)
-  - `/src/lib/utils` — Utilities (deviceClass, pixelLimits, download, workerManager, formats)
-  - `/tests` — Playwright E2E tests
-  - `/src/lib/workers` — Web Worker for WASM integration
+  - `/src/lib/components` — UI components
+  - `/src/lib/utils` — Utilities
+  - `/src/lib/workers` — Web Worker orchestration for WASM and ONNX Runtime
   - `/src/lib/mergerState.svelte.ts` — Global state management using Svelte 5 Runes
-  - `/src/routes/preview` — Dedicated full-page preview route
+  - `/src/routes/preview` — Full-page preview route
+  - `/tests` — Playwright browser/application E2E tests
+  - `/scripts` — Build, ONNX preparation, and coding-standard scripts
 
 ## Prerequisites
 - Rust toolchain (`rustup`)
@@ -20,52 +21,51 @@
 ### Engine (Rust/WASM)
 ```bash
 cd engine
-cargo check          # Type check
-cargo test           # Run unit tests
-cargo fmt            # Format code
-cargo fmt --check    # Enforce formatting
-cargo clippy --all-targets -- -D warnings  # Lint (no warnings allowed)
-wasm-pack build --target web --out-dir ../app/static/wasm  # Build WASM
-wasm-pack test --headless --chrome  # Run WASM boundary tests
+cargo check
+cargo fmt
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+wasm-pack build --target web --out-dir ../app/static/wasm
 ```
 
 ### App (SvelteKit)
 ```bash
 cd app
-npm install          # Install dependencies
-npm run dev          # Dev server
-npm run build        # Production build
-npm run preview      # Preview production build
-npm run check        # Type check
-npm run lint         # Lint and format (fixes)
-npm run test         # Run Playwright E2E tests
-npm run test:ui      # Run Playwright tests with UI
+npm ci
+npm run prepare:onnx
+npm run dev
+npm run build
+npm run preview
+npm run check
+npm run lint
+npm run test
+npm run check:standards
 ```
 
 ### Full local build
 ```bash
-# From repo root
 cd engine && wasm-pack build --target web --out-dir ../app/static/wasm
 cd ../app && npm run build
 ```
 
-### Run all tests
-```bash
-# Engine tests (unit + WASM boundary)
-cd engine && cargo test
-# Note: WASM boundary tests require: wasm-pack test --headless --chrome
-
-# App tests (E2E)
-cd app && npm run test
-```
-
-## Current guidance
-- Read `ARCHITECTURE.md` for intended architecture (SvelteKit UI + Rust/WASM engine, no PWA).
-- Read `REQUIREMENTS.md` for functional and testing requirements.
-- Do not add Service Workers or a Web App Manifest.
+## Testing and coding standards
+- Browser/application E2E tests under `app/tests` are the required automated coverage.
+- Do not add unit tests.
+- Do not add comments in source files.
+- Run `npm run check:standards`; CI enforces the no-comment and no-unit-test policy.
+- Rust unit tests and WASM test-only dependencies are intentionally not part of this repository.
 - Keep builds warning-free:
   - Rust: `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings`
-  - App: `npm run lint` (configured with `--max-warnings 0`)
-- **Project management must use CLI commands** (`cargo`, `npm`, `wasm-pack`, etc.) rather than manually editing `Cargo.toml`, `package.json`, or other config files.
+  - App: `npm run lint`
 
-Keep this file updated as the project grows.
+## Scroll Stitch
+- User-facing mode name is Scroll Stitch.
+- Direct mode is ordinary concatenation.
+- Scroll Stitch uses the shared ONNX model copied into `app/static/models`.
+- Vertical inference is native. Horizontal Scroll Stitch rotates inputs, performs vertical inference/composition, and rotates the result back.
+- Inputs that do not pass the confidence threshold must fall back to exact direct concatenation without cropping, repair, or normalization.
+- Generated ONNX Runtime Web assets under `app/static/onnx` are build artifacts produced by `npm run prepare:onnx`; do not edit them manually.
+- The ONNX model artifact under `app/static/models` is intentionally bundled.
+- Read `ARCHITECTURE.md` and `REQUIREMENTS.md` before changing behavior.
+- Do not add Service Workers or a Web App Manifest.
+- Project management must use CLI commands (`cargo`, `npm`, `wasm-pack`, etc.) rather than manually editing `Cargo.toml`, `package.json`, or other config files.

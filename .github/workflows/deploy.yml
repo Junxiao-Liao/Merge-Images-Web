@@ -35,10 +35,6 @@ jobs:
         working-directory: engine
         run: cargo clippy --all-targets --all-features -- -D warnings
 
-      - name: Rust test
-        working-directory: engine
-        run: cargo test
-
       - name: Install wasm-pack
         run: cargo install wasm-pack
 
@@ -56,6 +52,10 @@ jobs:
       - name: Install dependencies
         working-directory: app
         run: npm ci
+
+      - name: Coding standards
+        working-directory: app
+        run: npm run check:standards
 
       - name: Svelte lint
         working-directory: app

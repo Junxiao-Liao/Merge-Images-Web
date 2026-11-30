@@ -2,6 +2,7 @@ import {
 	type ImageFile,
 	type MergeState,
 	type Direction,
+	type MergeMode,
 	type BackgroundColor,
 	type MergeError
 } from '$lib/types';
@@ -10,20 +11,18 @@ import { createImageFile, revokeImageFile, revokeAllImageFiles } from '$lib/util
 import { categorizeFiles } from '$lib/utils/formats';
 
 class MergerStateStore {
-	// State
 	images = $state<ImageFile[]>([]);
 	direction = $state<Direction>(DEFAULT_OPTIONS.direction);
+	mode = $state<MergeMode>(DEFAULT_OPTIONS.mode);
 	background = $state<BackgroundColor>(DEFAULT_OPTIONS.background);
 	overlapSensitivity = $state<number>(DEFAULT_OPTIONS.overlapSensitivity);
 	mergeState = $state<MergeState>({ status: 'idle' });
 
-	// Derived
 	canMerge = $derived(this.images.length >= 2 && this.mergeState.status !== 'processing');
 	isProcessing = $derived(this.mergeState.status === 'processing');
 	hasResult = $derived(this.mergeState.status === 'success');
 	hasError = $derived(this.mergeState.status === 'error');
 
-	// Actions
 	addFiles(files: File[]) {
 		const { supported, heicFiles } = categorizeFiles(files);
 
@@ -57,6 +56,10 @@ class MergerStateStore {
 		this.direction = d;
 	}
 
+	setMode(mode: MergeMode) {
+		this.mode = mode;
+	}
+
 	setBackground(bg: BackgroundColor) {
 		this.background = bg;
 	}
@@ -66,11 +69,7 @@ class MergerStateStore {
 	}
 
 	setMergeState(state: MergeState) {
-		// If we have a previous success state and we are setting a new one, revoke the old URL
-		// ONLY if we are actually replacing it (e.g. starting new merge or clearing)
-		// Note: We don't revoke if just navigating away, so we do it here carefully.
 		if (this.mergeState.status === 'success' && state.status !== 'success') {
-			// If we are resetting to idle/processing, we can revoke existing result
 			URL.revokeObjectURL(this.mergeState.url);
 		}
 		this.mergeState = state;

@@ -22,14 +22,12 @@
 
 	<p class="text-xs truncate mt-1 text-surface-600 dark:text-surface-300">{image.name}</p>
 
-	<!-- Position indicator -->
 	<span
 		class="absolute bottom-8 left-2 bg-primary-500 text-white text-xs px-2 py-0.5 rounded font-medium"
 	>
 		{index + 1}
 	</span>
 
-	<!-- Control buttons (visible on hover) -->
 	<div
 		class="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
 	>

@@ -10,13 +10,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 
-	// File input ref for "Add More"
 	let addMoreInput: HTMLInputElement | undefined = $state();
 
-	onDestroy(() => {
-		// Note: We do NOT revoke URLs here anymore because state is global.
-		// We only revoke when explicitly removing images or resetting.
-	});
+	onDestroy(() => {});
 
 	function handleFilesAdded(files: File[]) {
 		const { error } = mergerState.addFiles(files);
@@ -30,7 +26,6 @@
 	}
 
 	function handleReorder(newImages: any[]) {
-		// Using any[] to match whatever ImageList emits, but ideally should be ImageFile[]
 		mergerState.reorderImages(newImages);
 	}
 
@@ -40,6 +35,10 @@
 
 	function handleDirectionChange(d: any) {
 		mergerState.setDirection(d);
+	}
+
+	function handleModeChange(mode: any) {
+		mergerState.setMode(mode);
 	}
 
 	function handleBackgroundChange(bg: any) {
@@ -53,12 +52,12 @@
 	async function handleMerge() {
 		if (!mergerState.canMerge) return;
 
-		// Set processing state
 		mergerState.setMergeState({ status: 'processing', stage: 'Starting...', percent: 0 });
 
 		const files = mergerState.images.map((img) => img.file);
 		const options = {
 			direction: mergerState.direction,
+			mode: mergerState.mode,
 			background: mergerState.background,
 			overlapSensitivity: mergerState.overlapSensitivity
 		};
@@ -75,7 +74,6 @@
 					height: result.height
 				});
 
-				// Navigate to preview page
 				await goto(resolve('/preview'));
 				return;
 			},
@@ -93,7 +91,7 @@
 		const input = event.target as HTMLInputElement;
 		if (input.files && input.files.length > 0) {
 			handleFilesAdded(Array.from(input.files));
-			input.value = ''; // Reset for next selection
+			input.value = '';
 		}
 	}
 
@@ -109,7 +107,6 @@
 		{:else}
 			<ImageList images={mergerState.images} onRemove={handleRemove} onReorder={handleReorder} />
 
-			<!-- Add more button -->
 			<input
 				bind:this={addMoreInput}
 				class="hidden"
@@ -139,13 +136,14 @@
 		<MergeOptions
 			background={mergerState.background}
 			direction={mergerState.direction}
+			mode={mergerState.mode}
 			overlapSensitivity={mergerState.overlapSensitivity}
 			onBackgroundChange={handleBackgroundChange}
 			onDirectionChange={handleDirectionChange}
+			onModeChange={handleModeChange}
 			onOverlapSensitivityChange={handleOverlapSensitivityChange}
 		/>
 
-		<!-- Merge button -->
 		<div class="max-w-sm mx-auto">
 			<button
 				class="btn preset-filled-primary-500 w-full text-base sm:text-lg py-2 sm:py-3"
@@ -183,7 +181,6 @@
 	</div>
 </div>
 
-<!-- Error dialog -->
 {#if mergerState.hasError && mergerState.mergeState.status === 'error'}
 	<ErrorDialog error={mergerState.mergeState.error} onDismiss={handleErrorDismiss} />
 {/if}

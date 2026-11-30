@@ -23,6 +23,7 @@ export default [
 			'**/build/**',
 			'**/dist/**',
 			'**/static/wasm/**',
+			'**/static/onnx/**',
 			'playwright.config.ts',
 			'tests/**'
 		]

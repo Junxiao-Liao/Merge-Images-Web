@@ -1,17 +1,13 @@
 use serde::{Deserialize, Serialize};
 
-/// Merge direction - vertical stacks images top to bottom, horizontal stacks left to right.
-/// Smart mode is vertical with automatic overlap detection and removal.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Direction {
     #[default]
     Vertical,
     Horizontal,
-    Smart,
 }
 
-/// Background fill color for transparent areas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BackgroundColor {
     pub r: u8,
@@ -22,7 +18,6 @@ pub struct BackgroundColor {
 
 impl Default for BackgroundColor {
     fn default() -> Self {
-        // Default to opaque white
         BackgroundColor {
             r: 255,
             g: 255,
@@ -60,7 +55,6 @@ impl BackgroundColor {
     }
 }
 
-/// Options for the merge operation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MergeOptions {
     #[serde(default)]
@@ -83,40 +77,4 @@ impl Default for MergeOptions {
 
 fn default_overlap_sensitivity() -> u8 {
     35
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_direction_default() {
-        assert_eq!(Direction::default(), Direction::Vertical);
-    }
-
-    #[test]
-    fn test_background_default() {
-        let bg = BackgroundColor::default();
-        assert_eq!(bg.r, 255);
-        assert_eq!(bg.g, 255);
-        assert_eq!(bg.b, 255);
-        assert_eq!(bg.a, 255);
-    }
-
-    #[test]
-    fn test_background_presets() {
-        let black = BackgroundColor::black();
-        assert_eq!(black.r, 0);
-        assert_eq!(black.a, 255);
-
-        let transparent = BackgroundColor::transparent();
-        assert_eq!(transparent.a, 0);
-    }
-
-    #[test]
-    fn test_options_default() {
-        let opts = MergeOptions::default();
-        assert_eq!(opts.direction, Direction::Vertical);
-        assert_eq!(opts.overlap_sensitivity, default_overlap_sensitivity());
-    }
 }

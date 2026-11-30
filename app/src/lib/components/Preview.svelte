@@ -46,7 +46,6 @@
 		</div>
 	</div>
 
-	<!-- Scrollable preview area -->
 	<div
 		class={fullPage
 			? 'overflow-visible rounded border border-surface-200 dark:border-surface-700'
@@ -55,7 +54,6 @@
 		<img class="max-w-full h-auto" alt="Merged result" src={url} />
 	</div>
 
-	<!-- Download button -->
 	<button
 		class="btn preset-filled-primary-500 w-full"
 		data-testid="download-button"

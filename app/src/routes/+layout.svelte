@@ -11,7 +11,6 @@
 </svelte:head>
 
 <div class="min-h-screen flex flex-col bg-surface-50 dark:bg-surface-900">
-	<!-- Header -->
 	<header
 		class="p-4 bg-surface-100 dark:bg-surface-800 border-b border-surface-200 dark:border-surface-700"
 	>
@@ -21,12 +20,10 @@
 		</div>
 	</header>
 
-	<!-- Main content -->
 	<main class="flex-1 container mx-auto p-4 max-w-5xl">
 		{@render children()}
 	</main>
 
-	<!-- Footer -->
 	<footer
 		class="p-4 text-center text-sm text-surface-500 border-t border-surface-200 dark:border-surface-700"
 	>

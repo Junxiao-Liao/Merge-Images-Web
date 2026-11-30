@@ -16,7 +16,6 @@
 		if (input.files && input.files.length > 0) {
 			const { supported, heicFiles } = categorizeFiles(Array.from(input.files));
 
-			// Report HEIC files early rejection
 			if (heicFiles.length > 0) {
 				const names = heicFiles.map((f) => f.name).join(', ');
 				onError?.(
@@ -27,7 +26,7 @@
 			if (supported.length > 0) {
 				onFilesAdded(supported);
 			}
-			input.value = ''; // Reset for next selection
+			input.value = '';
 		}
 	}
 
@@ -37,7 +36,6 @@
 		if (event.dataTransfer?.files && event.dataTransfer.files.length > 0) {
 			const { supported, heicFiles } = categorizeFiles(Array.from(event.dataTransfer.files));
 
-			// Report HEIC files early rejection
 			if (heicFiles.length > 0) {
 				const names = heicFiles.map((f) => f.name).join(', ');
 				onError?.(
