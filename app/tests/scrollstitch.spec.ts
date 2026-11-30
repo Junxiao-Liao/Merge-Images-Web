@@ -49,6 +49,22 @@ test.describe('Scroll Stitch horizontal', () => {
 });
 
 test.describe('Scroll Stitch fallback', () => {
+	test('directly merges reversed scroll inputs without cropping', async ({ page }) => {
+		await page.goto('/');
+		const fileInput = page.getByTestId('file-input');
+		await fileInput.setInputFiles([
+			path.join(fixturesDir, 'scroll-second.png'),
+			path.join(fixturesDir, 'scroll-first.png')
+		]);
+		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
+		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
+		await page.getByTestId('merge-button').click();
+		await expect(page).toHaveURL(/\/preview/, { timeout: 30000 });
+		const preview = page.getByTestId('preview');
+		await expect(preview).toBeVisible({ timeout: 30000 });
+		await expect(preview).toContainText(/375 x 1,596 pixels/);
+	});
+
 	test('directly merges unrelated inputs without cropping', async ({ page }) => {
 		await page.goto('/');
 		const fileInput = page.getByTestId('file-input');
