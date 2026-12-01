@@ -1,7 +1,7 @@
 import * as ort from 'onnxruntime-web';
 
-const INPUT_WIDTH = 192;
-const INPUT_HEIGHT = 256;
+const INPUT_WIDTH = 224;
+const INPUT_HEIGHT = 384;
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
 
@@ -14,6 +14,7 @@ export interface ScrollStitchPreparation {
 
 interface PairPrediction {
 	probability: number;
+	oppositeProbability: number;
 	firstBottomCropNorm: number;
 	secondTopCropNorm: number;
 }
@@ -102,6 +103,8 @@ async function encodePng(
 
 function tensorFromImage(source: ImageSource2D, width: number, height: number): ort.Tensor {
 	const [, context] = canvasFor(INPUT_WIDTH, INPUT_HEIGHT);
+	context.imageSmoothingEnabled = true;
+	context.imageSmoothingQuality = 'high';
 	context.drawImage(source, 0, 0, width, height, 0, 0, INPUT_WIDTH, INPUT_HEIGHT);
 	const pixels = context.getImageData(0, 0, INPUT_WIDTH, INPUT_HEIGHT).data;
 	const plane = INPUT_WIDTH * INPUT_HEIGHT;
@@ -154,15 +157,23 @@ async function inferPair(
 	secondWidth: number,
 	secondHeight: number
 ): Promise<PairPrediction> {
-	const results = await session.run({
-		first_image: tensorFromImage(first, firstWidth, firstHeight),
-		second_image: tensorFromImage(second, secondWidth, secondHeight),
+	const firstTensor = tensorFromImage(first, firstWidth, firstHeight);
+	const secondTensor = tensorFromImage(second, secondWidth, secondHeight);
+	const forward = await session.run({
+		first_image: firstTensor,
+		second_image: secondTensor,
 		geometry: geometryTensor(firstWidth, firstHeight, secondWidth, secondHeight)
 	});
+	const reverse = await session.run({
+		first_image: secondTensor,
+		second_image: firstTensor,
+		geometry: geometryTensor(secondWidth, secondHeight, firstWidth, firstHeight)
+	});
 	return {
-		probability: outputScalar(results.scroll_prob),
-		firstBottomCropNorm: outputScalar(results.first_bottom_crop_norm),
-		secondTopCropNorm: outputScalar(results.second_top_crop_norm)
+		probability: outputScalar(forward.scroll_prob),
+		oppositeProbability: outputScalar(reverse.scroll_prob),
+		firstBottomCropNorm: outputScalar(forward.first_bottom_crop_norm),
+		secondTopCropNorm: outputScalar(forward.second_top_crop_norm)
 	};
 }
 
@@ -207,7 +218,10 @@ export async function prepareScrollStitchImages(
 			second.width,
 			second.height
 		);
-		if (prediction.probability >= threshold) {
+		if (
+			prediction.probability >= threshold &&
+			prediction.probability >= prediction.oppositeProbability + 0.05
+		) {
 			bottomCrops[index] = Math.max(
 				bottomCrops[index],
 				Math.round(prediction.firstBottomCropNorm * first.height)
