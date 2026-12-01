@@ -64,17 +64,17 @@ export default function Editor() {
 				onChange={handleInput}
 			/>
 			{empty ? (
-				<>
-					<section className="hero-section">
-						<div className="hero-copy">
-							<span className="eyebrow">Browser image merger</span>
-							<h1>Combine images into one PNG.</h1>
-							<p>
-								Arrange images in order and merge them vertically or horizontally. Use Direct for
-								ordinary concatenation or Scroll Stitch for scrolling screenshots with repeated
-								interface chrome and overlap.
-							</p>
+				<div className="empty-state-grid">
+					<section className="panel empty-import-panel" aria-labelledby="empty-state-title">
+						<div className="panel-heading">
+							<span className="eyebrow">Input</span>
+							<h1 id="empty-state-title">Combine images into one PNG.</h1>
 						</div>
+						<p className="empty-copy">
+							Arrange images in order and merge them vertically or horizontally. Use Direct for
+							ordinary concatenation or Scroll Stitch for scrolling screenshots with repeated
+							interface chrome and overlap.
+						</p>
 						<DropZone onSelect={openFilePicker} onFiles={addFiles} />
 						<div className="feature-strip" aria-label="Key features">
 							<div>
@@ -91,11 +91,11 @@ export default function Editor() {
 							</div>
 						</div>
 					</section>
-					<div className="empty-options-grid">
+					<aside className="side-column">
 						<Controls />
 						<ActionPanel />
-					</div>
-				</>
+					</aside>
+				</div>
 			) : (
 				<div className="workspace-grid">
 					<section className="panel queue-panel" aria-labelledby="image-queue-title">
