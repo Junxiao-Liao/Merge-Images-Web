@@ -16,7 +16,7 @@ Open the app at [junxiao-liao.github.io/Merge-Images-Web](https://junxiao-liao.g
 - Desktop and mobile browser layouts
 - Installable PWA with offline access after the first load
 
-Scroll Stitch confidence is available as Low, Medium, and High; High is the default and applies stitching to more pairs.
+Scroll Stitch is the default mode. Its confidence is available as Low, Medium, and High; High is the default and applies stitching to more pairs.
 
 The merge pipeline uses Canvas, Web Workers, ONNX Runtime Web, and a bundled ONNX model.
 

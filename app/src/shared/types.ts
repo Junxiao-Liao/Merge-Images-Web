@@ -36,7 +36,7 @@ export interface MergeResult {
 
 export const DEFAULT_OPTIONS: MergeOptions = {
 	direction: 'vertical',
-	mode: 'direct',
+	mode: 'scrollStitch',
 	background: { r: 0, g: 0, b: 0, a: 0 },
 	confidence: 'high',
 };

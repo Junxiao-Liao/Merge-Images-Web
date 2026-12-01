@@ -16,14 +16,17 @@ test.describe('Image Merge', () => {
 		await expect(page.getByTestId('image-item')).toHaveCount(2);
 	});
 
-	test('uses transparent background and high Scroll Stitch confidence by default', async ({
+	test('uses Scroll Stitch, transparent background, and high confidence by default', async ({
 		page,
 	}) => {
+		await expect(page.getByRole('button', { name: 'Scroll Stitch' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
 		await expect(page.getByRole('button', { name: 'Transparent' })).toHaveAttribute(
 			'aria-pressed',
 			'true'
 		);
-		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
 		await expect(page.getByRole('button', { name: 'High' })).toHaveAttribute(
 			'aria-pressed',
 			'true'
