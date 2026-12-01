@@ -31,6 +31,15 @@ export default function SeamDiagnostics({ plan }: { plan: StitchPlan }) {
 						</span>
 						{pair.accepted && <span>alignment {percent(pair.refinementScore)}</span>}
 						{pair.accepted && <span>model margin {percent(pair.shiftAlignmentMargin)}</span>}
+						{pair.accepted && pair.confidenceValue !== undefined && (
+							<span>
+								alignment confidence {percent(pair.confidenceValue)}
+								{pair.confidenceLevel ? ` (${pair.confidenceLevel})` : ''}
+							</span>
+						)}
+						{pair.accepted && pair.warnings && pair.warnings.length > 0 && (
+							<span>warnings {pair.warnings.join(', ')}</span>
+						)}
 						{pair.accepted && pair.lowEnergyOffset !== 0 && (
 							<span>low-energy shift {pair.lowEnergyOffset}px</span>
 						)}

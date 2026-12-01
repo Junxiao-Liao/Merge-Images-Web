@@ -63,4 +63,10 @@ test.describe('Scroll Stitch fallback', () => {
 		await expect(page.getByTestId('preview')).toContainText(/10 x 20 pixels/);
 		await expect(page.getByTestId('stitch-diagnostics')).toContainText('fallback');
 	});
+
+	test('directly merges identical inputs without cropping', async ({ page }) => {
+		await mergeFiles(page, ['scroll-first.png', 'scroll-first.png']);
+		await expect(page.getByTestId('preview')).toContainText(/375 x 1,596 pixels/);
+		await expect(page.getByTestId('stitch-diagnostics')).toContainText('fallback');
+	});
 });

@@ -89,6 +89,17 @@ export interface StitchPairPlan {
 	refinedOverlap: number;
 	refinementScore: number;
 	lowEnergyOffset: number;
+	confidenceValue?: number;
+	confidenceLevel?: ScrollStitchConfidence;
+	warnings?: string[];
+	alignmentCost?: number;
+	gradientCorrelation?: number;
+	peakMargin?: number;
+	featureEnergy?: number;
+	canonicalFirstY?: number;
+	canonicalSecondY?: number;
+	validSecondSeamMinY?: number;
+	validSecondSeamMaxY?: number;
 }
 
 export interface StitchPlan {
