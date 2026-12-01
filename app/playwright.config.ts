@@ -3,7 +3,8 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const basePath = process.env.BASE_PATH || '';
+const configuredBasePath = process.env.BASE_PATH || '';
+const basePath = configuredBasePath ? `${configuredBasePath.replace(/\/+$/, '')}/` : '';
 
 export default defineConfig({
 	testDir: './tests',
