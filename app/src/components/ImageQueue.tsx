@@ -21,13 +21,6 @@ export default function ImageQueue() {
 						className={`image-card ${draggedId === image.id ? 'dragging' : ''}`}
 						data-testid="image-item"
 						key={image.id}
-						draggable
-						onDragStart={(event) => {
-							setDraggedId(image.id);
-							event.dataTransfer.effectAllowed = 'move';
-							event.dataTransfer.setData('text/plain', image.id);
-						}}
-						onDragEnd={() => setDraggedId(null)}
 						onDragOver={(event) => event.preventDefault()}
 						onDrop={(event) => {
 							event.preventDefault();
@@ -46,42 +39,54 @@ export default function ImageQueue() {
 								<img src={image.thumbnailUrl} alt={image.name} draggable={false} />
 							</button>
 							<span className="position-badge">{index + 1}</span>
-							<span className="drag-handle" aria-hidden="true">
+							<span
+								className="drag-handle"
+								aria-hidden="true"
+								draggable
+								onDragStart={(event) => {
+									setDraggedId(image.id);
+									event.dataTransfer.effectAllowed = 'move';
+									event.dataTransfer.setData('text/plain', image.id);
+								}}
+								onDragEnd={() => setDraggedId(null)}
+							>
 								<GripVertical size={16} />
 							</span>
 						</div>
-						<div className="image-meta">
-							<p title={image.name}>{image.name}</p>
-							<span>{formatBytes(image.size)}</span>
-						</div>
-						<div className="image-actions">
-							<button
-								type="button"
-								aria-label="Move up"
-								title="Move up"
-								disabled={index === 0}
-								onClick={() => moveImage(image.id, -1)}
-							>
-								<ArrowUp size={16} />
-							</button>
-							<button
-								type="button"
-								aria-label="Move down"
-								title="Move down"
-								disabled={index === images.length - 1}
-								onClick={() => moveImage(image.id, 1)}
-							>
-								<ArrowDown size={16} />
-							</button>
-							<button
-								type="button"
-								aria-label="Remove"
-								title="Remove"
-								className="danger"
-								onClick={() => removeImage(image.id)}
-							>
-								<X size={16} />
-							</button>
+						<div className="image-card-body">
+							<div className="image-meta">
+								<p title={image.name}>{image.name}</p>
+								<span>{formatBytes(image.size)}</span>
+							</div>
+							<div className="image-actions">
+								<button
+									type="button"
+									aria-label="Move up"
+									title="Move up"
+									disabled={index === 0}
+									onClick={() => moveImage(image.id, -1)}
+								>
+									<ArrowUp size={16} />
+								</button>
+								<button
+									type="button"
+									aria-label="Move down"
+									title="Move down"
+									disabled={index === images.length - 1}
+									onClick={() => moveImage(image.id, 1)}
+								>
+									<ArrowDown size={16} />
+								</button>
+								<button
+									type="button"
+									aria-label="Remove"
+									title="Remove"
+									className="danger"
+									onClick={() => removeImage(image.id)}
+								>
+									<X size={16} />
+								</button>
+							</div>
 						</div>
 					</article>
 				))}

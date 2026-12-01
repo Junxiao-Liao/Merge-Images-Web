@@ -1,5 +1,5 @@
-import type { MergeOptions } from '../shared/types';
-import type { MergeResponse, MergeSuccess } from '../workers/types';
+import type { BackgroundColor, MergeOptions, StitchPlan } from '../shared/types';
+import type { MergeResponse, MergeSuccess, WorkerRequest } from '../workers/types';
 
 type ProgressCallback = (stage: string, percent: number) => void;
 
@@ -61,20 +61,47 @@ async function waitForWorker(): Promise<Worker> {
 	});
 }
 
-export async function mergeImages(
-	files: File[],
-	options: MergeOptions,
+async function postWorkerRequest(
+	request: WorkerRequest,
 	onProgress?: ProgressCallback
 ): Promise<MergeSuccess> {
 	const instance = await waitForWorker();
 	if (pending) throw new Error('A merge is already in progress.');
 	return new Promise((resolve, reject) => {
 		pending = { resolve, reject, onProgress };
-		instance.postMessage({
+		instance.postMessage(request);
+	});
+}
+
+export async function mergeImages(
+	files: File[],
+	options: MergeOptions,
+	onProgress?: ProgressCallback
+): Promise<MergeSuccess> {
+	return postWorkerRequest(
+		{
 			type: 'MERGE_REQUEST',
 			files: [...files],
 			options,
 			basePath: import.meta.env.BASE_URL,
-		});
-	});
+		},
+		onProgress
+	);
+}
+
+export async function recomposeStitchImages(
+	files: File[],
+	plan: StitchPlan,
+	background: BackgroundColor,
+	onProgress?: ProgressCallback
+): Promise<MergeSuccess> {
+	return postWorkerRequest(
+		{
+			type: 'RECOMPOSE_REQUEST',
+			files: [...files],
+			plan,
+			background,
+		},
+		onProgress
+	);
 }

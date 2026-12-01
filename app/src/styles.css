@@ -1,5 +1,5 @@
 :root {
-	font-family: "Helvetica Neue", Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
+	font-family: 'Helvetica Neue', Helvetica, Arial, ui-sans-serif, system-ui, sans-serif;
 	color-scheme: light;
 	--bg: #f2f2ed;
 	--surface: #ffffff;
@@ -172,7 +172,9 @@ img {
 	background: transparent;
 	color: var(--text);
 	text-decoration: none;
-	transition: background-color 140ms ease, color 140ms ease;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease;
 }
 
 .icon-button:hover {
@@ -244,7 +246,9 @@ img {
 	background: var(--surface-muted);
 	color: var(--text);
 	text-align: center;
-	transition: background-color 140ms ease, border-color 140ms ease;
+	transition:
+		background-color 140ms ease,
+		border-color 140ms ease;
 	user-select: none;
 }
 
@@ -407,7 +411,11 @@ img {
 		linear-gradient(45deg, transparent 75%, var(--checker) 75%),
 		linear-gradient(-45deg, transparent 75%, var(--checker) 75%);
 	background-size: 16px 16px;
-	background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+	background-position:
+		0 0,
+		0 8px,
+		8px -8px,
+		-8px 0;
 }
 
 .image-open {
@@ -431,27 +439,33 @@ img {
 .position-badge,
 .drag-handle {
 	position: absolute;
-	top: 8px;
 	display: grid;
 	place-items: center;
-	background: var(--text);
-	color: var(--surface);
 }
 
 .position-badge {
+	top: 8px;
 	left: 8px;
-	min-width: 26px;
-	height: 26px;
+	min-width: 27px;
+	height: 27px;
 	padding: 0 7px;
-	font-size: 0.78rem;
+	border: 2px solid var(--surface);
+	background: var(--accent);
+	color: var(--accent-contrast);
+	font-size: 0.84rem;
 	font-weight: 700;
+	pointer-events: none;
 }
 
 .drag-handle {
+	top: 8px;
 	right: 8px;
 	width: 26px;
 	height: 26px;
+	background: var(--text);
+	color: var(--surface);
 	cursor: grab;
+	touch-action: none;
 }
 
 .image-meta {
@@ -541,7 +555,9 @@ img {
 	font-size: 0.87rem;
 	font-weight: 700;
 	white-space: nowrap;
-	transition: background-color 140ms ease, color 140ms ease;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease;
 }
 
 .segment + .segment {
@@ -582,10 +598,13 @@ img {
 		linear-gradient(45deg, var(--checker) 25%, transparent 25%),
 		linear-gradient(-45deg, var(--checker) 25%, transparent 25%),
 		linear-gradient(45deg, transparent 75%, var(--checker) 75%),
-		linear-gradient(-45deg, transparent 75%, var(--checker) 75%),
-		var(--surface);
+		linear-gradient(-45deg, transparent 75%, var(--checker) 75%), var(--surface);
 	background-size: 12px 12px;
-	background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+	background-position:
+		0 0,
+		0 6px,
+		6px -6px,
+		-6px 0;
 }
 
 .color-choice.active {
@@ -604,7 +623,10 @@ img {
 	font-weight: 700;
 	text-decoration: none;
 	white-space: nowrap;
-	transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+	transition:
+		background-color 140ms ease,
+		color 140ms ease,
+		border-color 140ms ease;
 }
 
 .button.primary {
@@ -654,13 +676,6 @@ img {
 	gap: 12px;
 }
 
-.progress-wrap {
-	display: grid;
-	gap: 8px;
-	color: var(--text-muted);
-	font-size: 0.83rem;
-}
-
 .progress-track {
 	height: 7px;
 	overflow: hidden;
@@ -671,6 +686,40 @@ img {
 	height: 100%;
 	background: var(--accent);
 	transition: width 180ms ease;
+}
+
+.merge-progress-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 90;
+	display: grid;
+	place-items: center;
+	padding: 20px;
+	background: rgba(0, 0, 0, 0.55);
+}
+
+.merge-progress-dialog {
+	width: min(340px, 100%);
+	display: grid;
+	gap: 10px;
+	padding: 20px;
+	border: 1px solid var(--border-strong);
+	border-top: 4px solid var(--accent);
+	border-radius: 0;
+	background: var(--surface);
+	color: var(--text);
+}
+
+.merge-progress-percent {
+	font-size: 2.1rem;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: -0.04em;
+}
+
+.merge-progress-stage {
+	color: var(--text-muted);
+	font-size: 0.88rem;
 }
 
 .result-hero {
@@ -771,7 +820,11 @@ img {
 		linear-gradient(45deg, transparent 75%, var(--checker) 75%),
 		linear-gradient(-45deg, transparent 75%, var(--checker) 75%);
 	background-size: 20px 20px;
-	background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+	background-position:
+		0 0,
+		0 10px,
+		10px -10px,
+		-10px 0;
 }
 
 .preview-surface img {
@@ -964,6 +1017,27 @@ img {
 	justify-self: end;
 }
 
+.queue-actions {
+	display: flex;
+	align-items: center;
+	flex: 0 0 auto;
+	gap: 8px;
+}
+
+.controls-heading {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.options-trigger,
+.sheet-backdrop,
+.sheet-close,
+.sheet-done {
+	display: none;
+}
+
 @media (min-width: 1021px) {
 	.workspace-grid {
 		align-items: stretch;
@@ -1039,31 +1113,136 @@ img {
 	}
 
 	.app-main {
-		padding: 18px 0 36px;
+		padding: 14px 0 36px;
+	}
+
+	.editor-shell {
+		padding-bottom: 128px;
 	}
 
 	.empty-import-panel,
 	.result-hero {
-		padding: 18px;
+		padding: 16px;
 	}
 
 	.empty-import-panel h1 {
-		font-size: clamp(1.8rem, 8vw, 2.35rem);
+		font-size: clamp(1.4rem, 6.4vw, 1.8rem);
 	}
 
-	.feature-strip,
+	.empty-copy {
+		margin-bottom: 12px;
+		font-size: 0.88rem;
+	}
+
+	.empty-import-panel .drop-zone {
+		min-height: 148px;
+		padding: 14px;
+	}
+
+	.feature-strip {
+		display: none;
+	}
+
 	.side-column {
 		grid-template-columns: 1fr;
 	}
 
-	.drop-zone {
-		min-height: 240px;
+	.queue-panel {
+		padding: 14px;
 	}
 
-	.queue-panel,
-	.controls-panel,
 	.action-panel {
-		padding: 18px;
+		position: fixed;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 40;
+		gap: 8px;
+		padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+		border: 0;
+		border-top: 1px solid var(--border-strong);
+	}
+
+	.options-trigger {
+		min-height: 36px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 0 10px;
+		border: 1px solid var(--border-strong);
+		border-radius: 0;
+		background: transparent;
+		color: var(--text);
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+
+	.options-trigger-label {
+		flex: 0 0 auto;
+	}
+
+	.options-summary {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		color: var(--text-muted);
+		font-size: 0.8rem;
+		font-weight: 400;
+		text-align: right;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.options-chevron {
+		flex: 0 0 auto;
+		transition: transform 140ms ease;
+	}
+
+	.options-trigger[aria-expanded='true'] .options-chevron {
+		transform: rotate(180deg);
+	}
+
+	.sheet-backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 72;
+		display: block;
+		border: 0;
+		padding: 0;
+		background: rgba(0, 0, 0, 0.45);
+	}
+
+	.controls-panel {
+		position: fixed;
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 73;
+		max-height: min(78vh, 560px);
+		overflow-y: auto;
+		padding: 16px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+		border: 0;
+		border-top: 3px solid var(--border-strong);
+		transform: translateY(105%);
+		visibility: hidden;
+		transition:
+			transform 180ms ease,
+			visibility 180ms ease;
+	}
+
+	.controls-panel.sheet-open {
+		transform: translateY(0);
+		visibility: visible;
+	}
+
+	.sheet-close {
+		display: inline-grid;
+	}
+
+	.sheet-done {
+		display: inline-flex;
+		width: 100%;
+		margin-top: 16px;
 	}
 
 	.row-heading {
@@ -1071,17 +1250,57 @@ img {
 		flex-direction: column;
 	}
 
-	.row-heading .button {
+	.queue-actions {
+		width: 100%;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.queue-actions .button {
 		width: 100%;
 	}
 
 	.image-grid {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: 1fr;
+		gap: 8px;
+	}
+
+	.image-card {
+		display: flex;
+		align-items: center;
 		gap: 10px;
+		padding: 8px;
 	}
 
 	.image-preview {
-		height: 124px;
+		flex: 0 0 66px;
+		width: 66px;
+		height: 66px;
+		border: 1px solid var(--border);
+	}
+
+	.image-card-body {
+		flex: 1;
+		min-width: 0;
+		display: grid;
+		align-content: center;
+		gap: 6px;
+	}
+
+	.image-meta {
+		padding: 0;
+	}
+
+	.image-actions {
+		padding: 0;
+	}
+
+	.image-actions button {
+		height: 30px;
+	}
+
+	.drag-handle {
+		display: none;
 	}
 
 	.segment {
@@ -1100,10 +1319,6 @@ img {
 	.color-choice {
 		width: 36px;
 		height: 36px;
-	}
-
-	.image-actions button {
-		height: 32px;
 	}
 
 	.result-actions {
@@ -1182,5 +1397,10 @@ img {
 
 	.error-action {
 		justify-self: stretch;
+	}
+
+	.app-shell .build-diagnostics,
+	.app-shell .pwa-update-prompt {
+		bottom: calc(124px + env(safe-area-inset-bottom, 0px));
 	}
 }

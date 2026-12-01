@@ -3,6 +3,8 @@ import Header from './components/Header';
 import Editor from './components/Editor';
 import ResultView from './components/ResultView';
 import ErrorDialog from './components/ErrorDialog';
+import BuildDiagnostics from './components/BuildDiagnostics';
+import PwaUpdatePrompt from './components/PwaUpdatePrompt';
 import { useMergerStore } from './store';
 import type { ViewName } from './shared/types';
 
@@ -58,6 +60,8 @@ export default function App() {
 			<Header />
 			<main className="app-main">{view === 'result' && result ? <ResultView /> : <Editor />}</main>
 			<ErrorDialog />
+			<BuildDiagnostics />
+			<PwaUpdatePrompt />
 		</div>
 	);
 }

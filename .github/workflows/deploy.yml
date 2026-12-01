@@ -51,6 +51,10 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Verify PWA build integrity
+        working-directory: app
+        run: node scripts/verify-pwa-build.mjs
+
       - name: Install Playwright browsers
         working-directory: app
         run: npx playwright install --with-deps chromium

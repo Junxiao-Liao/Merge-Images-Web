@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { startPwaUpdateFlow } from './lib/pwaUpdate';
 
 createRoot(document.getElementById('root') as HTMLElement).render(
 	<StrictMode>
@@ -9,8 +10,4 @@ createRoot(document.getElementById('root') as HTMLElement).render(
 	</StrictMode>
 );
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-	window.addEventListener('load', () => {
-		void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
-	});
-}
+startPwaUpdateFlow();

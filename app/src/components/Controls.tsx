@@ -1,4 +1,5 @@
-import { ArrowDown01, ArrowRightLeft, Scan, ScrollText } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { ArrowDown01, ArrowRightLeft, Scan, ScrollText, X } from 'lucide-react';
 import { useMergerStore } from '../store';
 import type {
 	BackgroundColor,
@@ -25,7 +26,12 @@ function sameColor(first: BackgroundColor, second: BackgroundColor): boolean {
 	);
 }
 
-export default function Controls() {
+interface ControlsProps {
+	open: boolean;
+	onClose: () => void;
+}
+
+export default function Controls({ open, onClose }: ControlsProps) {
 	const direction = useMergerStore((state) => state.direction);
 	const mode = useMergerStore((state) => state.mode);
 	const background = useMergerStore((state) => state.background);
@@ -34,6 +40,31 @@ export default function Controls() {
 	const setMode = useMergerStore((state) => state.setMode);
 	const setBackground = useMergerStore((state) => state.setBackground);
 	const setConfidence = useMergerStore((state) => state.setConfidence);
+	const closeRef = useRef<HTMLButtonElement>(null);
+	const restoreFocusRef = useRef<HTMLElement | null>(null);
+	const wasOpenRef = useRef(false);
+
+	useEffect(() => {
+		if (open && !wasOpenRef.current) {
+			restoreFocusRef.current =
+				document.activeElement instanceof HTMLElement ? document.activeElement : null;
+			closeRef.current?.focus();
+		}
+		if (!open && wasOpenRef.current) {
+			restoreFocusRef.current?.focus();
+			restoreFocusRef.current = null;
+		}
+		wasOpenRef.current = open;
+	}, [open]);
+
+	useEffect(() => {
+		if (!open) return;
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') onClose();
+		};
+		window.addEventListener('keydown', handleKeyDown);
+		return () => window.removeEventListener('keydown', handleKeyDown);
+	}, [open, onClose]);
 
 	const directionButton = (value: Direction, label: string, icon: React.ReactNode) => (
 		<button
@@ -70,65 +101,86 @@ export default function Controls() {
 	);
 
 	return (
-		<section className="panel controls-panel" aria-labelledby="merge-options-title">
-			<div className="panel-heading">
-				<span className="eyebrow">Compose</span>
-				<h2 id="merge-options-title">Merge options</h2>
-			</div>
-			<div className="control-group">
-				<span className="control-label">Direction</span>
-				<div className="segmented" role="group" aria-label="Merge direction">
-					{directionButton('vertical', 'Vertical', <ArrowDown01 size={16} />)}
-					{directionButton('horizontal', 'Horizontal', <ArrowRightLeft size={16} />)}
+		<>
+			{open && <div className="sheet-backdrop" aria-hidden="true" onClick={onClose} />}
+			<section
+				className={`panel controls-panel ${open ? 'sheet-open' : ''}`}
+				id="merge-options-panel"
+				aria-labelledby="merge-options-title"
+			>
+				<div className="panel-heading controls-heading">
+					<div>
+						<span className="eyebrow">Compose</span>
+						<h2 id="merge-options-title">Merge options</h2>
+					</div>
+					<button
+						ref={closeRef}
+						className="icon-button sheet-close"
+						type="button"
+						aria-label="Close options"
+						onClick={onClose}
+					>
+						<X size={18} />
+					</button>
 				</div>
-			</div>
-			<div className="control-group">
-				<span className="control-label">Mode</span>
-				<div className="segmented" role="group" aria-label="Merge mode">
-					{modeButton('direct', 'Direct', <Scan size={16} />)}
-					{modeButton('scrollStitch', 'Scroll Stitch', <ScrollText size={16} />)}
-				</div>
-				<p className="control-help">
-					{mode === 'scrollStitch'
-						? 'Detects scrolling captures and removes repeated interface chrome and overlap. Unmatched inputs are merged directly.'
-						: 'Joins images in order without Scroll Stitch analysis.'}
-				</p>
-			</div>
-			{mode === 'scrollStitch' && (
 				<div className="control-group">
-					<span className="control-label">Scroll Stitch confidence</span>
-					<div className="segmented three" role="group" aria-label="Scroll Stitch confidence">
-						{confidenceLevels.map(confidenceButton)}
+					<span className="control-label">Direction</span>
+					<div className="segmented" role="group" aria-label="Merge direction">
+						{directionButton('vertical', 'Vertical', <ArrowDown01 size={16} />)}
+						{directionButton('horizontal', 'Horizontal', <ArrowRightLeft size={16} />)}
+					</div>
+				</div>
+				<div className="control-group">
+					<span className="control-label">Mode</span>
+					<div className="segmented" role="group" aria-label="Merge mode">
+						{modeButton('direct', 'Direct', <Scan size={16} />)}
+						{modeButton('scrollStitch', 'Scroll Stitch', <ScrollText size={16} />)}
 					</div>
 					<p className="control-help">
-						Low is conservative. High applies Scroll Stitch to more pairs.
+						{mode === 'scrollStitch'
+							? 'Detects scrolling captures and removes repeated interface chrome and overlap. Unmatched inputs are merged directly.'
+							: 'Joins images in order without Scroll Stitch analysis.'}
 					</p>
 				</div>
-			)}
-			<div className="control-group">
-				<span className="control-label">Background color</span>
-				<div className="color-row" role="group" aria-label="Background color">
-					{backgrounds.map((preset) => (
-						<button
-							type="button"
-							key={preset.label}
-							className={`color-choice ${sameColor(background, preset.value) ? 'active' : ''} ${preset.value.a === 0 ? 'transparent' : ''}`}
-							style={
-								preset.value.a === 0
-									? undefined
-									: {
-											backgroundColor: `rgb(${preset.value.r} ${preset.value.g} ${preset.value.b})`,
-										}
-							}
-							aria-label={preset.label}
-							aria-pressed={sameColor(background, preset.value)}
-							title={preset.label}
-							onClick={() => setBackground(preset.value)}
-						/>
-					))}
+				{mode === 'scrollStitch' && (
+					<div className="control-group">
+						<span className="control-label">Scroll Stitch confidence</span>
+						<div className="segmented three" role="group" aria-label="Scroll Stitch confidence">
+							{confidenceLevels.map(confidenceButton)}
+						</div>
+						<p className="control-help">
+							Low is conservative. High applies Scroll Stitch to more pairs.
+						</p>
+					</div>
+				)}
+				<div className="control-group">
+					<span className="control-label">Background color</span>
+					<div className="color-row" role="group" aria-label="Background color">
+						{backgrounds.map((preset) => (
+							<button
+								type="button"
+								key={preset.label}
+								className={`color-choice ${sameColor(background, preset.value) ? 'active' : ''} ${preset.value.a === 0 ? 'transparent' : ''}`}
+								style={
+									preset.value.a === 0
+										? undefined
+										: {
+												backgroundColor: `rgb(${preset.value.r} ${preset.value.g} ${preset.value.b})`,
+											}
+								}
+								aria-label={preset.label}
+								aria-pressed={sameColor(background, preset.value)}
+								title={preset.label}
+								onClick={() => setBackground(preset.value)}
+							/>
+						))}
+					</div>
+					<p className="control-help">Used behind transparent pixels.</p>
 				</div>
-				<p className="control-help">Used behind transparent pixels.</p>
-			</div>
-		</section>
+				<button className="button secondary sheet-done" type="button" onClick={onClose}>
+					Done
+				</button>
+			</section>
+		</>
 	);
 }

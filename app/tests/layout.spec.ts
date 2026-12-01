@@ -73,3 +73,118 @@ test.describe('Desktop layout', () => {
 		expect(metrics.downloadVisible).toBe(true);
 	});
 });
+
+test.describe('Mobile layout', () => {
+	test.use({ viewport: { width: 320, height: 568 } });
+
+	test('keeps the file workflow above the fold on narrow screens', async ({ page }) => {
+		await page.goto('/');
+		const dropZone = page.getByTestId('drop-zone');
+		await expect(dropZone).toBeVisible();
+		const metrics = await page.evaluate(() => {
+			const zone = document.querySelector('[data-testid="drop-zone"]');
+			if (!zone) throw new Error('drop zone missing');
+			const bounds = zone.getBoundingClientRect();
+			return {
+				zoneBottom: bounds.bottom,
+				viewportHeight: window.innerHeight,
+				scrollWidth: document.documentElement.scrollWidth,
+				clientWidth: document.documentElement.clientWidth,
+			};
+		});
+		expect(metrics.zoneBottom).toBeLessThanOrEqual(metrics.viewportHeight);
+		expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+	});
+
+	test('keeps the merge action and Scroll Stitch visible without scrolling', async ({ page }) => {
+		await page.goto('/');
+		const files = Array.from({ length: 6 }, (_, index) =>
+			path.join(fixturesDir, index % 2 === 0 ? 'red.png' : 'blue.png')
+		);
+		await page.getByTestId('file-input').setInputFiles(files);
+		await expect(page.getByTestId('image-item')).toHaveCount(6);
+		const mergeButton = page.getByTestId('merge-button');
+		await expect(mergeButton).toBeEnabled();
+		const optionsTrigger = page.locator('.options-trigger');
+		await expect(optionsTrigger).toBeVisible();
+		await expect(optionsTrigger).toContainText('Scroll Stitch');
+		const metrics = await page.evaluate(() => {
+			const button = document.querySelector('[data-testid="merge-button"]');
+			const trigger = document.querySelector('.options-trigger');
+			if (!button || !trigger) throw new Error('action bar elements missing');
+			const buttonBounds = button.getBoundingClientRect();
+			const triggerBounds = trigger.getBoundingClientRect();
+			return {
+				buttonVisible: buttonBounds.top >= 0 && buttonBounds.bottom <= window.innerHeight,
+				triggerVisible: triggerBounds.top >= 0 && triggerBounds.bottom <= window.innerHeight,
+				scrollWidth: document.documentElement.scrollWidth,
+				clientWidth: document.documentElement.clientWidth,
+			};
+		});
+		expect(metrics.buttonVisible).toBe(true);
+		expect(metrics.triggerVisible).toBe(true);
+		expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+	});
+
+	test('opens merge options in a bottom sheet on narrow screens', async ({ page }) => {
+		await page.goto('/');
+		await page
+			.getByTestId('file-input')
+			.setInputFiles([path.join(fixturesDir, 'red.png'), path.join(fixturesDir, 'blue.png')]);
+		await expect(page.getByTestId('image-item')).toHaveCount(2);
+		const panel = page.locator('.controls-panel');
+		await expect(panel).toBeHidden();
+		const trigger = page.locator('.options-trigger');
+		await trigger.click();
+		await expect(panel).toBeVisible();
+		await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+		const horizontal = page.getByRole('button', { name: 'Horizontal', exact: true });
+		await horizontal.click();
+		await expect(horizontal).toHaveAttribute('aria-pressed', 'true');
+		await expect(trigger).toContainText('Horizontal');
+		await page.keyboard.press('Escape');
+		await expect(panel).toBeHidden();
+		await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+		await trigger.click();
+		await expect(panel).toBeVisible();
+		await page.getByRole('button', { name: 'Done' }).click();
+		await expect(panel).toBeHidden();
+	});
+});
+
+test.describe('Mobile layout at 390px', () => {
+	test.use({ viewport: { width: 390, height: 844 } });
+
+	test('shows compact ordered cards without horizontal overflow', async ({ page }) => {
+		await page.goto('/');
+		await page
+			.getByTestId('file-input')
+			.setInputFiles([
+				path.join(fixturesDir, 'red.png'),
+				path.join(fixturesDir, 'blue.png'),
+				path.join(fixturesDir, 'green.png'),
+			]);
+		await expect(page.getByTestId('image-item')).toHaveCount(3);
+		const metrics = await page.evaluate(() => {
+			const cards = Array.from(document.querySelectorAll('[data-testid="image-item"]'));
+			const bounds = cards.map((card) => {
+				const rect = card.getBoundingClientRect();
+				return { left: rect.left, width: rect.width, height: rect.height };
+			});
+			return {
+				bounds,
+				scrollWidth: document.documentElement.scrollWidth,
+				clientWidth: document.documentElement.clientWidth,
+			};
+		});
+		expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+		expect(metrics.bounds.length).toBe(3);
+		for (const cardBounds of metrics.bounds) {
+			expect(cardBounds.height).toBeLessThan(130);
+			expect(cardBounds.left).toBe(metrics.bounds[0].left);
+		}
+		await expect(page.getByRole('button', { name: 'Preview red.png' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Clear' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Add More Images' })).toBeVisible();
+	});
+});

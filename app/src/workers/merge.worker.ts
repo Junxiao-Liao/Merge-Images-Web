@@ -1,11 +1,37 @@
 import * as UTIF from 'utif2';
-import type { MergeRequest, MergeResponse } from './types';
+import type { MergeResponse, WorkerRequest } from './types';
 import {
-	prepareScrollStitchItems,
+	analyzeScrollStitchPlan,
+	cropVertical,
+	normalizeStitchPlan,
 	rotateCounterClockwise,
+	rotatedWorkingImages,
+	type ScrollStitchAnalysis,
 	type WorkingImage,
 } from './scrollStitch';
-import type { BackgroundColor, Direction } from '../shared/types';
+import {
+	STITCH_PLAN_SCHEMA_VERSION,
+	type BackgroundColor,
+	type Direction,
+	type StitchPlan,
+} from '../shared/types';
+
+interface CanvasPiece {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+interface CompositionResult {
+	canvas: OffscreenCanvas;
+	pieces: CanvasPiece[];
+}
+
+interface StitchComposition {
+	canvas: OffscreenCanvas;
+	plan: StitchPlan;
+}
 
 function postProgress(stage: string, percent: number): void {
 	self.postMessage({ type: 'MERGE_PROGRESS', stage, percent } satisfies MergeResponse);
@@ -59,7 +85,7 @@ function mergeToCanvas(
 	items: WorkingImage[],
 	direction: Direction,
 	background: BackgroundColor
-): OffscreenCanvas {
+): CompositionResult {
 	if (items.length === 0) throw new Error('Add at least two images before merging.');
 	const target = Math.max(
 		...items.map((item) => (direction === 'vertical' ? item.width : item.height))
@@ -92,14 +118,141 @@ function mergeToCanvas(
 		context.fillRect(0, 0, outputWidth, outputHeight);
 	}
 	let offset = 0;
+	const pieces: CanvasPiece[] = [];
 	for (let index = 0; index < items.length; index++) {
 		const [width, height] = dimensions[index];
 		const x = direction === 'vertical' ? Math.floor((outputWidth - width) / 2) : offset;
 		const y = direction === 'vertical' ? offset : Math.floor((outputHeight - height) / 2);
 		context.drawImage(items[index].image, x, y, width, height);
+		pieces.push({ x, y, width, height });
 		offset += direction === 'vertical' ? height : width;
 	}
-	return canvas;
+	return { canvas, pieces };
+}
+
+function finalizeStitchPlan(
+	plan: StitchPlan,
+	composition: CompositionResult,
+	horizontal: boolean,
+	outputWidth: number,
+	outputHeight: number
+): StitchPlan {
+	const copy = JSON.parse(JSON.stringify(plan)) as StitchPlan;
+	copy.outputWidth = outputWidth;
+	copy.outputHeight = outputHeight;
+	for (const input of copy.inputs) {
+		const piece = composition.pieces[input.index];
+		if (!piece) continue;
+		if (!horizontal) {
+			input.outputX = piece.x;
+			input.outputY = piece.y;
+			input.outputWidth = piece.width;
+			input.outputHeight = piece.height;
+		} else {
+			input.outputX = piece.y;
+			input.outputY = composition.canvas.width - (piece.x + piece.width);
+			input.outputWidth = piece.height;
+			input.outputHeight = piece.width;
+		}
+	}
+	for (const pair of copy.pairs) {
+		const piece = composition.pieces[pair.firstInputIndex];
+		if (!piece) continue;
+		const boundary = piece.y + piece.height;
+		if (!horizontal) {
+			pair.outputBoundaryX = 0;
+			pair.outputBoundaryY = boundary;
+		} else {
+			pair.outputBoundaryX = boundary;
+			pair.outputBoundaryY = 0;
+		}
+	}
+	return copy;
+}
+
+function composeAnalyzedScrollStitch(
+	analysis: ScrollStitchAnalysis,
+	background: BackgroundColor
+): StitchComposition {
+	const normalized = normalizeStitchPlan(analysis.plan);
+	const cropped = analysis.items.map((item, index) =>
+		cropVertical(
+			item,
+			normalized.inputs[index].appliedTopCrop,
+			normalized.inputs[index].appliedBottomCrop
+		)
+	);
+	const composition = mergeToCanvas(cropped, 'vertical', background);
+	const output = analysis.horizontal
+		? rotateCounterClockwise(
+				composition.canvas,
+				composition.canvas.width,
+				composition.canvas.height
+			)
+		: composition.canvas;
+	const plan = finalizeStitchPlan(
+		normalized,
+		composition,
+		analysis.horizontal,
+		output.width,
+		output.height
+	);
+	return { canvas: output, plan };
+}
+
+function validateStitchPlanInputs(
+	plan: StitchPlan,
+	decoded: WorkingImage[],
+	working: WorkingImage[]
+): void {
+	if (plan.schemaVersion !== STITCH_PLAN_SCHEMA_VERSION) {
+		throw new Error('The stitch plan version is not supported.');
+	}
+	if (plan.inputs.length !== decoded.length) {
+		throw new Error('The stitch plan no longer matches the original images.');
+	}
+	for (let index = 0; index < decoded.length; index++) {
+		const input = plan.inputs[index];
+		if (
+			!input ||
+			input.sourceWidth !== decoded[index].width ||
+			input.sourceHeight !== decoded[index].height ||
+			input.analysisWidth !== working[index].width ||
+			input.analysisHeight !== working[index].height
+		) {
+			throw new Error('The stitch plan no longer matches the original images.');
+		}
+	}
+}
+
+function composeEditedStitchPlan(
+	decoded: WorkingImage[],
+	plan: StitchPlan,
+	background: BackgroundColor
+): StitchComposition {
+	const horizontal = plan.direction === 'horizontal';
+	const working = rotatedWorkingImages(decoded, plan.direction);
+	validateStitchPlanInputs(plan, decoded, working);
+	const normalized = normalizeStitchPlan(plan);
+	const cropped = working.map((item, index) =>
+		cropVertical(
+			item,
+			normalized.inputs[index].appliedTopCrop,
+			normalized.inputs[index].appliedBottomCrop
+		)
+	);
+	const composition = mergeToCanvas(cropped, 'vertical', background);
+	const output = horizontal
+		? rotateCounterClockwise(
+				composition.canvas,
+				composition.canvas.width,
+				composition.canvas.height
+			)
+		: composition.canvas;
+	return {
+		canvas: output,
+		plan: finalizeStitchPlan(normalized, composition, horizontal, output.width, output.height),
+	};
 }
 
 async function encodePng(canvas: OffscreenCanvas): Promise<ArrayBuffer> {
@@ -117,33 +270,48 @@ function closeBitmaps(items: WorkingImage[]): void {
 	}
 }
 
-self.onmessage = async (event: MessageEvent<MergeRequest>) => {
+async function handleMergeRequest(
+	request: Extract<WorkerRequest, { type: 'MERGE_REQUEST' }>,
+	decoded: WorkingImage[]
+): Promise<StitchComposition | CompositionResult> {
+	if (request.options.mode === 'scrollStitch') {
+		postProgress('Analyzing scrolling captures', 20);
+		const analysis = await analyzeScrollStitchPlan(
+			decoded,
+			request.options.direction,
+			request.options.confidence,
+			request.basePath,
+			postProgress
+		);
+		postProgress('Composing image', 70);
+		return composeAnalyzedScrollStitch(analysis, request.options.background);
+	}
+	postProgress('Composing image', 70);
+	return mergeToCanvas(decoded, request.options.direction, request.options.background);
+}
+
+self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 	const request = event.data;
 	let decoded: WorkingImage[] = [];
 	try {
 		postProgress('Decoding images', 10);
 		decoded = await Promise.all(request.files.map((file, index) => decodeFile(file, index)));
-		let items = decoded;
-		let rotateBack = false;
-		let mergeDirection = request.options.direction;
-		if (request.options.mode === 'scrollStitch') {
-			postProgress('Analyzing scrolling captures', 20);
-			const prepared = await prepareScrollStitchItems(
-				decoded,
-				request.options.direction,
-				request.options.confidence,
-				request.basePath,
-				postProgress
-			);
-			items = prepared.items;
-			rotateBack = prepared.horizontal;
-			mergeDirection = 'vertical';
+		let output: OffscreenCanvas;
+		let stitchPlan: StitchPlan | null = null;
+		if (request.type === 'MERGE_REQUEST') {
+			const composed = await handleMergeRequest(request, decoded);
+			if ('plan' in composed) {
+				output = composed.canvas;
+				stitchPlan = composed.plan;
+			} else {
+				output = composed.canvas;
+			}
+		} else {
+			postProgress('Recomposing image', 55);
+			const composed = composeEditedStitchPlan(decoded, request.plan, request.background);
+			output = composed.canvas;
+			stitchPlan = composed.plan;
 		}
-		postProgress('Composing image', 70);
-		const merged = mergeToCanvas(items, mergeDirection, request.options.background);
-		const output = rotateBack
-			? rotateCounterClockwise(merged, merged.width, merged.height)
-			: merged;
 		postProgress('Encoding PNG', 90);
 		const bytes = await encodePng(output);
 		const response: MergeResponse = {
@@ -152,6 +320,7 @@ self.onmessage = async (event: MessageEvent<MergeRequest>) => {
 			width: output.width,
 			height: output.height,
 			mime: 'image/png',
+			stitchPlan,
 		};
 		self.postMessage(response, { transfer: [bytes] });
 	} catch (error) {

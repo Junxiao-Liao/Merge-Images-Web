@@ -3,6 +3,7 @@ import type {
 	Direction,
 	MergeMode,
 	ScrollStitchConfidence,
+	StitchPlan,
 } from '../shared/types';
 
 export interface MergeOptionsMessage {
@@ -19,12 +20,22 @@ export interface MergeRequest {
 	basePath: string;
 }
 
+export interface RecomposeRequest {
+	type: 'RECOMPOSE_REQUEST';
+	files: File[];
+	plan: StitchPlan;
+	background: BackgroundColor;
+}
+
+export type WorkerRequest = MergeRequest | RecomposeRequest;
+
 export interface MergeSuccess {
 	type: 'MERGE_SUCCESS';
 	bytes: ArrayBuffer;
 	width: number;
 	height: number;
 	mime: 'image/png';
+	stitchPlan: StitchPlan | null;
 }
 
 export interface MergeError {

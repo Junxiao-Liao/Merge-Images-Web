@@ -1,0 +1,283 @@
+.seam-result-hero {
+	padding: 12px 14px;
+}
+
+.seam-preview-frame {
+	position: relative;
+	max-width: 100%;
+	margin: 0 auto;
+}
+
+.seam-preview-frame > img {
+	width: 100%;
+	max-width: none;
+	margin: 0;
+}
+
+.seam-overlay {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	pointer-events: none;
+}
+
+.seam-mode-toolbar {
+	position: absolute;
+	top: 8px;
+	right: 8px;
+	z-index: 8;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border: 1px solid var(--border-strong);
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.24);
+	pointer-events: auto;
+}
+
+.seam-mode-toolbar span {
+	font-size: 0.76rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.seam-marker {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 5;
+	height: 32px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #ffffff;
+	pointer-events: auto;
+	transform: translateY(-50%);
+	cursor: pointer;
+}
+
+.seam-marker::before {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	height: 2px;
+	background: #ff9f1a;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.72), 0 0 8px rgba(255, 159, 26, 0.8);
+	content: '';
+}
+
+.seam-marker > span {
+	position: absolute;
+	top: -2px;
+	left: 8px;
+	display: inline-flex;
+	min-height: 24px;
+	align-items: center;
+	padding: 0 8px;
+	border: 1px solid rgba(0, 0, 0, 0.7);
+	background: #ff9f1a;
+	color: #111111;
+	font-size: 0.76rem;
+	font-weight: 800;
+	white-space: nowrap;
+}
+
+.seam-marker.fallback {
+	cursor: default;
+}
+
+.seam-marker.fallback::before {
+	height: 0;
+	border-top: 2px dashed #ff4b3e;
+	background: transparent;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.seam-marker.fallback > span {
+	background: #b00020;
+	color: #ffffff;
+}
+
+.seam-dim {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 4;
+	background: rgba(0, 0, 0, 0.6);
+	pointer-events: none;
+}
+
+.seam-valid-range {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 4;
+	border-top: 1px solid rgba(255, 159, 26, 0.76);
+	border-bottom: 1px solid rgba(255, 159, 26, 0.76);
+	background: rgba(255, 159, 26, 0.12);
+	pointer-events: none;
+}
+
+.seam-valid-range > span {
+	position: absolute;
+	right: 8px;
+	bottom: 3px;
+	padding: 2px 6px;
+	background: rgba(0, 0, 0, 0.72);
+	color: #ffffff;
+	font-size: 0.72rem;
+	font-weight: 700;
+}
+
+.seam-cut-line {
+	position: absolute;
+	left: 0;
+	right: 0;
+	z-index: 7;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	pointer-events: auto;
+	transform: translateY(-50%);
+	cursor: ns-resize;
+	touch-action: none;
+}
+
+.seam-cut-line::before {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	height: 4px;
+	background: #ff9f1a;
+	box-shadow: 0 0 0 2px #111111, 0 0 14px rgba(255, 159, 26, 0.9);
+	content: '';
+	transform: translateY(-50%);
+}
+
+.seam-cut-line:focus-visible {
+	outline: 3px solid #ffffff;
+	outline-offset: -3px;
+}
+
+.seam-cut-handle {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 48px;
+	height: 48px;
+	display: grid;
+	place-items: center;
+	border: 3px solid #111111;
+	border-radius: 50%;
+	background: #ff9f1a;
+	color: #111111;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.48);
+	transform: translate(-50%, -50%);
+}
+
+.seam-edit-panel {
+	position: absolute;
+	right: 8px;
+	z-index: 9;
+	display: flex;
+	max-width: calc(100% - 16px);
+	align-items: center;
+	gap: 7px;
+	padding: 7px;
+	border: 1px solid var(--border-strong);
+	background: var(--surface);
+	color: var(--text);
+	box-shadow: 0 3px 16px rgba(0, 0, 0, 0.3);
+	pointer-events: auto;
+}
+
+.seam-edit-panel output {
+	min-width: 58px;
+	font-size: 0.8rem;
+	font-weight: 800;
+	text-align: center;
+}
+
+.seam-edit-panel .button {
+	min-height: 34px;
+	padding: 0 9px;
+	font-size: 0.8rem;
+}
+
+.seam-processing-note {
+	position: absolute;
+	bottom: 8px;
+	left: 8px;
+	z-index: 10;
+	padding: 5px 8px;
+	background: rgba(0, 0, 0, 0.75);
+	color: #ffffff;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+
+.seam-diagnostics {
+	margin-top: 8px;
+	color: var(--text-muted);
+	font-size: 0.78rem;
+	line-height: 1.45;
+}
+
+.seam-diagnostics summary {
+	width: fit-content;
+	color: var(--text);
+	cursor: pointer;
+	font-weight: 700;
+}
+
+.seam-diagnostics-grid {
+	display: grid;
+	gap: 5px;
+	max-width: 920px;
+	padding-top: 7px;
+}
+
+.seam-diagnostics-pair {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+}
+
+.seam-diagnostics-pair strong {
+	color: var(--text);
+}
+
+.seam-diagnostics .fallback-state {
+	color: var(--danger);
+	font-weight: 800;
+}
+
+@media (max-width: 700px) {
+	.seam-edit-panel {
+		right: 4px;
+		left: 4px;
+		justify-content: center;
+	}
+
+	.seam-edit-panel .button {
+		min-height: 40px;
+		padding: 0 8px;
+	}
+
+	.seam-cut-handle {
+		width: 52px;
+		height: 52px;
+	}
+
+	.seam-mode-toolbar {
+		right: 4px;
+		left: 4px;
+		justify-content: space-between;
+	}
+}

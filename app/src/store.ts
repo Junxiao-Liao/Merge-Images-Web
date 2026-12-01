@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { mergeImages } from './lib/mergeClient';
+import { mergeImages, recomposeStitchImages } from './lib/mergeClient';
 import { categorizeFiles } from './lib/files';
 import {
 	DEFAULT_OPTIONS,
+	stitchPlanWithSeamOffset,
 	type BackgroundColor,
 	type Direction,
 	type ImageItem,
@@ -12,6 +13,7 @@ import {
 	type ThemeName,
 	type ViewName,
 } from './shared/types';
+import type { MergeSuccess } from './workers/types';
 
 type MergeStatus = 'idle' | 'processing' | 'success' | 'error';
 
@@ -42,6 +44,9 @@ interface MergerStore {
 	dismissError: () => void;
 	resetAll: () => void;
 	startMerge: () => Promise<void>;
+	applySeamEdit: (pairIndex: number, offset: number) => Promise<void>;
+	resetSeam: (pairIndex: number) => Promise<void>;
+	rerunAutomaticAnalysis: () => Promise<void>;
 }
 
 function createImageItem(file: File): ImageItem {
@@ -62,6 +67,25 @@ function initialTheme(): ThemeName {
 	const stored = localStorage.getItem('merge-images-theme');
 	if (stored === 'light' || stored === 'dark') return stored;
 	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function resultFromResponse(response: MergeSuccess): MergeResult {
+	const blob = new Blob([response.bytes], { type: response.mime });
+	const url = URL.createObjectURL(blob);
+	return {
+		blob,
+		url,
+		width: response.width,
+		height: response.height,
+		size: blob.size,
+		stitchPlan: response.stitchPlan,
+	};
+}
+
+function replaceResult(response: MergeSuccess): MergeResult {
+	const previousResult = useMergerStore.getState().result;
+	if (previousResult) URL.revokeObjectURL(previousResult.url);
+	return resultFromResponse(response);
 }
 
 export const useMergerStore = create<MergerStore>((set, get) => ({
@@ -162,15 +186,11 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 				},
 				(stage, percent) => set({ progressStage: stage, progressPercent: percent })
 			);
-			const previousResult = get().result;
-			if (previousResult) URL.revokeObjectURL(previousResult.url);
-			const blob = new Blob([response.bytes], { type: response.mime });
-			const url = URL.createObjectURL(blob);
 			set({
 				status: 'success',
 				progressStage: '',
 				progressPercent: 100,
-				result: { blob, url, width: response.width, height: response.height, size: blob.size },
+				result: replaceResult(response),
 				view: 'result',
 			});
 		} catch (error) {
@@ -182,5 +202,45 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 				errorMessage: error instanceof Error ? error.message : 'The images could not be merged.',
 			});
 		}
+	},
+	applySeamEdit: async (pairIndex, offset) => {
+		const state = get();
+		const currentPlan = state.result?.stitchPlan;
+		if (!currentPlan || state.status === 'processing') return;
+		const pair = currentPlan.pairs.find((candidate) => candidate.index === pairIndex);
+		if (!pair?.accepted) return;
+		const editedPlan = stitchPlanWithSeamOffset(currentPlan, pairIndex, offset);
+		const editedPair = editedPlan.pairs.find((candidate) => candidate.index === pairIndex);
+		if (!editedPair || editedPair.seamOffset === pair.seamOffset) return;
+		set({ status: 'processing', progressStage: 'Recomposing image', progressPercent: 20 });
+		try {
+			const response = await recomposeStitchImages(
+				state.images.map((image) => image.file),
+				editedPlan,
+				state.background,
+				(stage, percent) => set({ progressStage: stage, progressPercent: percent })
+			);
+			set({
+				status: 'success',
+				progressStage: '',
+				progressPercent: 100,
+				result: replaceResult(response),
+				view: 'result',
+			});
+		} catch (error) {
+			set({
+				status: 'error',
+				progressStage: '',
+				progressPercent: 0,
+				errorTitle: 'Seam adjustment failed',
+				errorMessage: error instanceof Error ? error.message : 'The image could not be recomposed.',
+			});
+		}
+	},
+	resetSeam: async (pairIndex) => {
+		await get().applySeamEdit(pairIndex, 0);
+	},
+	rerunAutomaticAnalysis: async () => {
+		await get().startMerge();
 	},
 }));
