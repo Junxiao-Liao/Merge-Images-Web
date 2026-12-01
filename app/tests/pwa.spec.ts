@@ -1,9 +1,33 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import {
+	cpSync,
+	existsSync,
+	mkdtempSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from 'node:fs';
+import { createServer } from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 
 const fixturesDir = path.join(import.meta.dirname, 'fixtures');
-const serviceWorkerPath = path.join(import.meta.dirname, '..', 'dist', 'sw.js');
+const distDir = path.join(import.meta.dirname, '..', 'dist');
+const configuredBasePath = process.env.BASE_PATH || '';
+const basePath = configuredBasePath ? `${configuredBasePath.replace(/\/+$/, '')}/` : '/';
+
+const contentTypes: Record<string, string> = {
+	'.css': 'text/css',
+	'.html': 'text/html',
+	'.js': 'text/javascript',
+	'.mjs': 'text/javascript',
+	'.onnx': 'application/octet-stream',
+	'.png': 'image/png',
+	'.svg': 'image/svg+xml',
+	'.wasm': 'application/wasm',
+	'.webmanifest': 'application/manifest+json',
+};
 
 async function waitForActivePwaCache(page: Page) {
 	await expect
@@ -44,6 +68,68 @@ async function cachedUrls(page: Page): Promise<string[]> {
 		const cache = await caches.open(`${version}-shell`);
 		return (await cache.keys()).map((request) => request.url);
 	});
+}
+
+async function startIsolatedPwaServer() {
+	const parentDir = mkdtempSync(path.join(os.tmpdir(), 'merge-images-pwa-'));
+	const rootDir = path.join(parentDir, 'dist');
+	cpSync(distDir, rootDir, { recursive: true });
+	const server = createServer((request, response) => {
+		const requestUrl = new URL(request.url ?? '/', 'http://127.0.0.1');
+		let pathname = decodeURIComponent(requestUrl.pathname);
+		if (!pathname.startsWith(basePath)) {
+			response.writeHead(404);
+			response.end();
+			return;
+		}
+		pathname = `/${pathname.slice(basePath.length)}`;
+		const relativePath = pathname === '/' ? 'index.html' : pathname.slice(1);
+		const filePath = path.normalize(path.join(rootDir, relativePath));
+		if (
+			!filePath.startsWith(`${rootDir}${path.sep}`) ||
+			!existsSync(filePath) ||
+			!statSync(filePath).isFile()
+		) {
+			response.writeHead(404);
+			response.end();
+			return;
+		}
+		const body = readFileSync(filePath);
+		response.writeHead(200, {
+			'Cache-Control': 'no-cache',
+			'Content-Length': body.byteLength,
+			'Content-Type': contentTypes[path.extname(filePath)] ?? 'application/octet-stream',
+		});
+		response.end(body);
+	});
+	await new Promise<void>((resolve, reject) => {
+		server.once('error', reject);
+		server.listen(0, '127.0.0.1', () => resolve());
+	});
+	const address = server.address();
+	if (!address || typeof address === 'string') throw new Error('isolated PWA server has no port');
+	return {
+		appUrl: `http://127.0.0.1:${address.port}${basePath}`,
+		serviceWorkerPath: path.join(rootDir, 'sw.js'),
+		close: async () => {
+			const closed = new Promise<void>((resolve, reject) => {
+				server.close((error) => (error ? reject(error) : resolve()));
+			});
+			server.closeAllConnections();
+			await closed;
+			rmSync(parentDir, { recursive: true, force: true });
+		},
+	};
+}
+
+function mutateCacheVersion(serviceWorkerPath: string, version: string) {
+	const originalServiceWorker = readFileSync(serviceWorkerPath, 'utf8');
+	const updatedServiceWorker = originalServiceWorker.replace(
+		/const CACHE_VERSION = 'merge-images-[^']+';/,
+		`const CACHE_VERSION = 'merge-images-${version}';`
+	);
+	expect(updatedServiceWorker).not.toBe(originalServiceWorker);
+	writeFileSync(serviceWorkerPath, updatedServiceWorker);
 }
 
 test.describe('PWA', () => {
@@ -140,44 +226,30 @@ test.describe('PWA', () => {
 	});
 
 	test('reloads automatically when an update arrives outside a session', async ({ page }) => {
-		const originalServiceWorker = readFileSync(serviceWorkerPath, 'utf8');
-		let mutated = false;
+		const server = await startIsolatedPwaServer();
 		try {
-			await page.goto('/');
+			await page.goto(server.appUrl);
 			await waitForActivePwaCache(page);
-			const updatedServiceWorker = originalServiceWorker.replace(
-				/const CACHE_VERSION = 'merge-images-[^']+';/,
-				"const CACHE_VERSION = 'merge-images-0000000000000001';"
-			);
-			expect(updatedServiceWorker).not.toBe(originalServiceWorker);
-			writeFileSync(serviceWorkerPath, updatedServiceWorker);
-			mutated = true;
+			mutateCacheVersion(server.serviceWorkerPath, '0000000000000001');
 			const navigation = page.waitForNavigation({ waitUntil: 'load', timeout: 15000 });
 			await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 			await navigation;
 			await expect(page.getByTestId('update-prompt')).toHaveCount(0);
 		} finally {
-			if (mutated) writeFileSync(serviceWorkerPath, originalServiceWorker);
+			await server.close();
 		}
 	});
 
 	test('shows an explicit update action during a session before reloading', async ({ page }) => {
-		const originalServiceWorker = readFileSync(serviceWorkerPath, 'utf8');
-		let mutated = false;
+		const server = await startIsolatedPwaServer();
 		try {
-			await page.goto('/');
+			await page.goto(server.appUrl);
 			await waitForActivePwaCache(page);
 			await page
 				.getByTestId('file-input')
 				.setInputFiles([path.join(fixturesDir, 'red.png'), path.join(fixturesDir, 'blue.png')]);
 			await expect(page.getByTestId('image-item')).toHaveCount(2);
-			const updatedServiceWorker = originalServiceWorker.replace(
-				/const CACHE_VERSION = 'merge-images-[^']+';/,
-				"const CACHE_VERSION = 'merge-images-0000000000000002';"
-			);
-			expect(updatedServiceWorker).not.toBe(originalServiceWorker);
-			writeFileSync(serviceWorkerPath, updatedServiceWorker);
-			mutated = true;
+			mutateCacheVersion(server.serviceWorkerPath, '0000000000000002');
 			await page.evaluate(() => window.dispatchEvent(new Event('focus')));
 			await expect(page.getByTestId('update-prompt')).toBeVisible({ timeout: 15000 });
 			await expect(page.getByTestId('update-reload-button')).toBeEnabled();
@@ -186,7 +258,7 @@ test.describe('PWA', () => {
 			await navigation;
 			await expect(page.getByTestId('update-prompt')).toHaveCount(0);
 		} finally {
-			if (mutated) writeFileSync(serviceWorkerPath, originalServiceWorker);
+			await server.close();
 		}
 	});
 });
