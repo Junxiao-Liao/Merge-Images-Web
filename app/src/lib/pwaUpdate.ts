@@ -12,6 +12,7 @@ const listeners = new Set<() => void>();
 let registration: ServiceWorkerRegistration | null = null;
 let started = false;
 let activationRequested = false;
+let activationWorker: ServiceWorker | null = null;
 let userRequestedUpdate = false;
 let hadControllerAtStartup = false;
 let reloading = false;
@@ -71,6 +72,7 @@ export function activatePwaUpdate(userInitiated: boolean): boolean {
 	}
 	if (!snapshot.updateActivating) {
 		activationRequested = true;
+		activationWorker = waiting;
 		setSnapshot({ updateActivating: true });
 		waiting.postMessage({ type: 'SKIP_WAITING' });
 	}
