@@ -19,7 +19,7 @@ test.describe('Image Merge', () => {
 	test('uses Scroll Stitch, transparent background, and high confidence by default', async ({
 		page,
 	}) => {
-		await expect(page.getByRole('button', { name: 'Scroll Stitch' })).toHaveAttribute(
+		await expect(page.getByRole('button', { name: 'Scroll Stitch', exact: true })).toHaveAttribute(
 			'aria-pressed',
 			'true'
 		);
@@ -66,7 +66,7 @@ test.describe('Image Merge', () => {
 	});
 
 	test('should merge images horizontally', async ({ page }) => {
-		const horizontalOption = page.getByRole('button', { name: 'Horizontal' });
+		const horizontalOption = page.getByRole('button', { name: 'Horizontal', exact: true });
 		await horizontalOption.click();
 
 		const mergeButton = page.getByTestId('merge-button');
@@ -110,7 +110,7 @@ test.describe('Image Merge', () => {
 		await page.getByRole('button', { name: 'Return to Editor' }).click();
 		await expect(page).toHaveURL(/\/$/);
 
-		const horizontalOption = page.getByRole('button', { name: 'Horizontal' });
+		const horizontalOption = page.getByRole('button', { name: 'Horizontal', exact: true });
 		await horizontalOption.click();
 
 		await mergeButton.click();

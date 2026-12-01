@@ -8,6 +8,7 @@ Open the app at [junxiao-liao.github.io/Merge-Images-Web](https://junxiao-liao.g
 
 - Import PNG, JPEG, GIF, WebP, and TIFF images
 - Reorder images before merging
+- Preview uploaded images with navigation, keyboard, touch, and zoom controls
 - Merge vertically or horizontally
 - Direct mode for ordinary concatenation
 - Scroll Stitch mode for scrolling screenshot sequences with repeated interface chrome or overlapping content
