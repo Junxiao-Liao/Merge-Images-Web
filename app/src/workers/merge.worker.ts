@@ -131,7 +131,7 @@ self.onmessage = async (event: MessageEvent<MergeRequest>) => {
 			const prepared = await prepareScrollStitchItems(
 				decoded,
 				request.options.direction,
-				request.options.overlapSensitivity,
+				request.options.confidence,
 				request.basePath,
 				postProgress
 			);

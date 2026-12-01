@@ -1,5 +1,5 @@
 import { useState, type DragEvent, type KeyboardEvent } from 'react';
-import { CloudUpload, MousePointerClick } from 'lucide-react';
+import { ImagePlus } from 'lucide-react';
 
 interface DropZoneProps {
 	onSelect: () => void;
@@ -37,18 +37,12 @@ export default function DropZone({ onSelect, onFiles, compact = false }: DropZon
 			onDrop={handleDrop}
 		>
 			<div className="drop-icon">
-				<CloudUpload size={compact ? 24 : 34} />
+				<ImagePlus size={compact ? 22 : 32} />
 			</div>
 			<div>
 				<strong>Drop images here or click to select</strong>
 				<span>PNG, JPG, GIF, WebP, TIFF supported</span>
 			</div>
-			{!compact && (
-				<div className="drop-hint">
-					<MousePointerClick size={16} />
-					Everything stays on this device
-				</div>
-			)}
 		</div>
 	);
 }

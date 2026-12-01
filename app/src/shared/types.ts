@@ -7,6 +7,7 @@ export interface BackgroundColor {
 
 export type Direction = 'vertical' | 'horizontal';
 export type MergeMode = 'direct' | 'scrollStitch';
+export type ScrollStitchConfidence = 'low' | 'medium' | 'high';
 export type ViewName = 'editor' | 'result';
 export type ThemeName = 'dark' | 'light';
 
@@ -14,7 +15,7 @@ export interface MergeOptions {
 	direction: Direction;
 	mode: MergeMode;
 	background: BackgroundColor;
-	overlapSensitivity: number;
+	confidence: ScrollStitchConfidence;
 }
 
 export interface ImageItem {
@@ -36,6 +37,6 @@ export interface MergeResult {
 export const DEFAULT_OPTIONS: MergeOptions = {
 	direction: 'vertical',
 	mode: 'direct',
-	background: { r: 255, g: 255, b: 255, a: 255 },
-	overlapSensitivity: 35,
+	background: { r: 0, g: 0, b: 0, a: 0 },
+	confidence: 'high',
 };

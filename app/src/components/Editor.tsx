@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from 'react';
-import { Images, Lock, Plus, Sparkles, Zap } from 'lucide-react';
+import { Merge, Plus } from 'lucide-react';
 import Controls from './Controls';
 import DropZone from './DropZone';
 import ImageQueue from './ImageQueue';
@@ -27,7 +27,7 @@ function ActionPanel() {
 				disabled={!canMerge}
 				onClick={() => void startMerge()}
 			>
-				<Sparkles size={18} />
+				<Merge size={18} />
 				{label}
 			</button>
 			{processing && (
@@ -38,10 +38,6 @@ function ActionPanel() {
 					<span>{progressStage}</span>
 				</div>
 			)}
-			<p className="privacy-note">
-				<Lock size={15} />
-				Files never leave your browser. No uploads, accounts, or tracking.
-			</p>
 		</section>
 	);
 }
@@ -71,26 +67,27 @@ export default function Editor() {
 				<>
 					<section className="hero-section">
 						<div className="hero-copy">
-							<span className="eyebrow">Private browser image studio</span>
-							<h1>Merge screenshots into one clean image.</h1>
+							<span className="eyebrow">Browser image merger</span>
+							<h1>Combine images into one PNG.</h1>
 							<p>
-								Join captures exactly as they are, or let Scroll Stitch carefully remove repeated
-								browser bars and overlapping scroll regions.
+								Arrange images in order and merge them vertically or horizontally. Use Direct for
+								ordinary concatenation or Scroll Stitch for scrolling screenshots with repeated
+								interface chrome and overlap.
 							</p>
 						</div>
 						<DropZone onSelect={openFilePicker} onFiles={addFiles} />
 						<div className="feature-strip" aria-label="Key features">
 							<div>
-								<Images size={19} />
-								<span>Reordering and multi-image merging</span>
+								<span className="feature-index">01</span>
+								<span>Direct concatenation</span>
 							</div>
 							<div>
-								<Zap size={19} />
-								<span>Fast local canvas processing</span>
+								<span className="feature-index">02</span>
+								<span>Scroll Stitch for scrolling captures</span>
 							</div>
 							<div>
-								<Sparkles size={19} />
-								<span>Scroll Stitch for long screenshots</span>
+								<span className="feature-index">03</span>
+								<span>Vertical or horizontal output</span>
 							</div>
 						</div>
 					</section>

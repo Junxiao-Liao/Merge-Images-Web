@@ -1,11 +1,22 @@
 import { ArrowDown01, ArrowRightLeft, Scan, ScrollText } from 'lucide-react';
 import { useMergerStore } from '../store';
-import type { BackgroundColor, Direction, MergeMode } from '../shared/types';
+import type {
+	BackgroundColor,
+	Direction,
+	MergeMode,
+	ScrollStitchConfidence,
+} from '../shared/types';
 
 const backgrounds: { label: string; value: BackgroundColor }[] = [
+	{ label: 'Transparent', value: { r: 0, g: 0, b: 0, a: 0 } },
 	{ label: 'White', value: { r: 255, g: 255, b: 255, a: 255 } },
 	{ label: 'Black', value: { r: 0, g: 0, b: 0, a: 255 } },
-	{ label: 'Transparent', value: { r: 0, g: 0, b: 0, a: 0 } },
+];
+
+const confidenceLevels: { label: string; value: ScrollStitchConfidence }[] = [
+	{ label: 'Low', value: 'low' },
+	{ label: 'Medium', value: 'medium' },
+	{ label: 'High', value: 'high' },
 ];
 
 function sameColor(first: BackgroundColor, second: BackgroundColor): boolean {
@@ -18,11 +29,11 @@ export default function Controls() {
 	const direction = useMergerStore((state) => state.direction);
 	const mode = useMergerStore((state) => state.mode);
 	const background = useMergerStore((state) => state.background);
-	const overlapSensitivity = useMergerStore((state) => state.overlapSensitivity);
+	const confidence = useMergerStore((state) => state.confidence);
 	const setDirection = useMergerStore((state) => state.setDirection);
 	const setMode = useMergerStore((state) => state.setMode);
 	const setBackground = useMergerStore((state) => state.setBackground);
-	const setOverlapSensitivity = useMergerStore((state) => state.setOverlapSensitivity);
+	const setConfidence = useMergerStore((state) => state.setConfidence);
 
 	const directionButton = (value: Direction, label: string, icon: React.ReactNode) => (
 		<button
@@ -46,6 +57,17 @@ export default function Controls() {
 			{label}
 		</button>
 	);
+	const confidenceButton = (level: { label: string; value: ScrollStitchConfidence }) => (
+		<button
+			type="button"
+			key={level.value}
+			className={confidence === level.value ? 'segment active' : 'segment'}
+			aria-pressed={confidence === level.value}
+			onClick={() => setConfidence(level.value)}
+		>
+			{level.label}
+		</button>
+	);
 
 	return (
 		<section className="panel controls-panel" aria-labelledby="merge-options-title">
@@ -54,47 +76,37 @@ export default function Controls() {
 				<h2 id="merge-options-title">Merge options</h2>
 			</div>
 			<div className="control-group">
-				<label>Direction</label>
+				<span className="control-label">Direction</span>
 				<div className="segmented" role="group" aria-label="Merge direction">
-					{directionButton('vertical', 'Vertical', <ArrowDown01 size={17} />)}
-					{directionButton('horizontal', 'Horizontal', <ArrowRightLeft size={17} />)}
+					{directionButton('vertical', 'Vertical', <ArrowDown01 size={16} />)}
+					{directionButton('horizontal', 'Horizontal', <ArrowRightLeft size={16} />)}
 				</div>
 			</div>
 			<div className="control-group">
-				<label>Mode</label>
+				<span className="control-label">Mode</span>
 				<div className="segmented" role="group" aria-label="Merge mode">
-					{modeButton('direct', 'Direct', <Scan size={17} />)}
-					{modeButton('scrollStitch', 'Scroll Stitch', <ScrollText size={17} />)}
+					{modeButton('direct', 'Direct', <Scan size={16} />)}
+					{modeButton('scrollStitch', 'Scroll Stitch', <ScrollText size={16} />)}
 				</div>
 				<p className="control-help">
 					{mode === 'scrollStitch'
-						? 'Detects confident scrolling captures and removes repeated chrome and overlapping content. Uncertain inputs are still merged directly.'
-						: 'Simply joins images in order without trying to detect scrolling captures.'}
+						? 'Detects scrolling captures and removes repeated interface chrome and overlap. Unmatched inputs are merged directly.'
+						: 'Joins images in order without Scroll Stitch analysis.'}
 				</p>
 			</div>
 			{mode === 'scrollStitch' && (
-				<div className="control-group slider-group">
-					<div className="slider-label">
-						<label htmlFor="confidence-slider">Scroll Stitch confidence</label>
-						<strong>{overlapSensitivity}%</strong>
+				<div className="control-group">
+					<span className="control-label">Scroll Stitch confidence</span>
+					<div className="segmented three" role="group" aria-label="Scroll Stitch confidence">
+						{confidenceLevels.map(confidenceButton)}
 					</div>
-					<input
-						id="confidence-slider"
-						type="range"
-						min="0"
-						max="100"
-						value={overlapSensitivity}
-						onChange={(event) => setOverlapSensitivity(Number(event.target.value))}
-						aria-label="Scroll Stitch confidence sensitivity"
-					/>
-					<div className="slider-scale">
-						<span>Conservative</span>
-						<span>Aggressive</span>
-					</div>
+					<p className="control-help">
+						Low is conservative. High applies Scroll Stitch to more pairs.
+					</p>
 				</div>
 			)}
 			<div className="control-group">
-				<label>Background color</label>
+				<span className="control-label">Background color</span>
 				<div className="color-row" role="group" aria-label="Background color">
 					{backgrounds.map((preset) => (
 						<button
@@ -115,7 +127,7 @@ export default function Controls() {
 						/>
 					))}
 				</div>
-				<p className="control-help">Used behind transparent pixels and smaller frames.</p>
+				<p className="control-help">Used behind transparent pixels.</p>
 			</div>
 		</section>
 	);

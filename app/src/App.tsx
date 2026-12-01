@@ -29,7 +29,7 @@ export default function App() {
 		document.documentElement.dataset.theme = theme;
 		document
 			.querySelector("meta[name='theme-color']")
-			?.setAttribute('content', theme === 'light' ? '#f4f6fb' : '#0b1020');
+			?.setAttribute('content', theme === 'light' ? '#f4f4f0' : '#111111');
 	}, [theme]);
 
 	useEffect(() => {

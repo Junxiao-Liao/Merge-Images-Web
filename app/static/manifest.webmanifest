@@ -1,12 +1,12 @@
 {
 	"name": "Merge Images",
 	"short_name": "Merge Images",
-	"description": "Merge images and scrolling screenshots locally in your browser.",
+	"description": "Browser app for combining images and scrolling screenshots into one PNG.",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",
-	"background_color": "#0b1020",
-	"theme_color": "#0b1020",
+	"background_color": "#f2f2ed",
+	"theme_color": "#f2f2ed",
 	"orientation": "any",
 	"icons": [
 		{

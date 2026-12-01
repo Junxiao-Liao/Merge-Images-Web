@@ -8,6 +8,7 @@ import {
 	type ImageItem,
 	type MergeMode,
 	type MergeResult,
+	type ScrollStitchConfidence,
 	type ThemeName,
 	type ViewName,
 } from './shared/types';
@@ -19,7 +20,7 @@ interface MergerStore {
 	direction: Direction;
 	mode: MergeMode;
 	background: BackgroundColor;
-	overlapSensitivity: number;
+	confidence: ScrollStitchConfidence;
 	status: MergeStatus;
 	progressStage: string;
 	progressPercent: number;
@@ -35,7 +36,7 @@ interface MergerStore {
 	setDirection: (direction: Direction) => void;
 	setMode: (mode: MergeMode) => void;
 	setBackground: (background: BackgroundColor) => void;
-	setOverlapSensitivity: (value: number) => void;
+	setConfidence: (confidence: ScrollStitchConfidence) => void;
 	setView: (view: ViewName) => void;
 	setTheme: (theme: ThemeName) => void;
 	dismissError: () => void;
@@ -60,7 +61,7 @@ function revokeItem(item: ImageItem): void {
 function initialTheme(): ThemeName {
 	const stored = localStorage.getItem('merge-images-theme');
 	if (stored === 'light' || stored === 'dark') return stored;
-	return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+	return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 export const useMergerStore = create<MergerStore>((set, get) => ({
@@ -68,7 +69,7 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 	direction: DEFAULT_OPTIONS.direction,
 	mode: DEFAULT_OPTIONS.mode,
 	background: DEFAULT_OPTIONS.background,
-	overlapSensitivity: DEFAULT_OPTIONS.overlapSensitivity,
+	confidence: DEFAULT_OPTIONS.confidence,
 	status: 'idle',
 	progressStage: '',
 	progressPercent: 0,
@@ -121,7 +122,7 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 	setDirection: (direction) => set({ direction }),
 	setMode: (mode) => set({ mode }),
 	setBackground: (background) => set({ background }),
-	setOverlapSensitivity: (value) => set({ overlapSensitivity: Math.max(0, Math.min(100, value)) }),
+	setConfidence: (confidence) => set({ confidence }),
 	setView: (view) => set({ view }),
 	setTheme: (theme) => {
 		localStorage.setItem('merge-images-theme', theme);
@@ -157,7 +158,7 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 					direction: state.direction,
 					mode: state.mode,
 					background: state.background,
-					overlapSensitivity: state.overlapSensitivity,
+					confidence: state.confidence,
 				},
 				(stage, percent) => set({ progressStage: stage, progressPercent: percent })
 			);

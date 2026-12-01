@@ -1,4 +1,5 @@
 import * as ort from 'onnxruntime-web/wasm';
+import type { ScrollStitchConfidence } from '../shared/types';
 
 const INPUT_WIDTH = 224;
 const INPUT_HEIGHT = 384;
@@ -164,14 +165,16 @@ async function inferPair(
 	};
 }
 
-function thresholdForSensitivity(sensitivity: number): number {
-	return 0.85 - (Math.max(0, Math.min(100, sensitivity)) / 100) * 0.65;
+function thresholdForConfidence(confidence: ScrollStitchConfidence): number {
+	if (confidence === 'low') return 0.85;
+	if (confidence === 'medium') return 0.55;
+	return 0.2;
 }
 
 export async function prepareScrollStitchItems(
 	inputItems: WorkingImage[],
 	direction: 'vertical' | 'horizontal',
-	sensitivity: number,
+	confidence: ScrollStitchConfidence,
 	basePath: string,
 	onProgress?: (stage: string, percent: number) => void
 ): Promise<PreparedScrollImages> {
@@ -184,7 +187,7 @@ export async function prepareScrollStitchItems(
 	});
 	const topCrops = new Array<number>(inputItems.length).fill(0);
 	const bottomCrops = new Array<number>(inputItems.length).fill(0);
-	const threshold = thresholdForSensitivity(sensitivity);
+	const threshold = thresholdForConfidence(confidence);
 	for (let index = 0; index < working.length - 1; index++) {
 		onProgress?.(
 			`Analyzing pair ${index + 1} of ${working.length - 1}`,

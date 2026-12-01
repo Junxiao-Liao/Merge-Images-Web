@@ -22,6 +22,7 @@
 - User-facing mode names are Direct and Scroll Stitch.
 - Direct mode is ordinary concatenation.
 - Scroll Stitch uses the bundled ONNX model and must preserve exact direct-merge fallback for reversed, unrelated, malformed, uncertain, or otherwise low-confidence inputs.
+- Scroll Stitch confidence is exposed as Low, Medium, and High. High is the default and is the most aggressive level.
 - Vertical Scroll Stitch inference is native. Horizontal Scroll Stitch rotates inputs, performs vertical inference/composition, and rotates the result back.
 - Output is PNG.
 

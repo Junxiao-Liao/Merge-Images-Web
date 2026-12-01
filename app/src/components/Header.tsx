@@ -1,4 +1,4 @@
-import { Images, Moon, ShieldCheck, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useMergerStore } from '../store';
 
 function GitHubIcon() {
@@ -27,19 +27,15 @@ export default function Header() {
 		<header className="site-header">
 			<div className="header-inner">
 				<a className="brand" href="./" aria-label="Merge Images home">
-					<span className="brand-mark">
-						<Images size={22} strokeWidth={2.2} />
+					<span className="brand-mark" aria-hidden="true">
+						M
 					</span>
 					<span>
 						<strong>Merge Images</strong>
-						<small>Local stitching studio</small>
+						<small>Image merging utility</small>
 					</span>
 				</a>
 				<div className="header-actions">
-					<span className="privacy-pill">
-						<ShieldCheck size={15} />
-						100% local
-					</span>
 					<a
 						className="icon-button"
 						href="https://github.com/Junxiao-Liao/Merge-Images-Web"

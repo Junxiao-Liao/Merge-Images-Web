@@ -16,6 +16,29 @@ test.describe('Image Merge', () => {
 		await expect(page.getByTestId('image-item')).toHaveCount(2);
 	});
 
+	test('uses transparent background and high Scroll Stitch confidence by default', async ({
+		page,
+	}) => {
+		await expect(page.getByRole('button', { name: 'Transparent' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
+		await expect(page.getByRole('button', { name: 'High' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(page.getByRole('button', { name: 'Medium' })).toHaveAttribute(
+			'aria-pressed',
+			'false'
+		);
+		await page.getByRole('button', { name: 'Medium' }).click();
+		await expect(page.getByRole('button', { name: 'Medium' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+	});
+
 	test('should merge images vertically by default', async ({ page }) => {
 		const mergeButton = page.getByTestId('merge-button');
 		await mergeButton.click();

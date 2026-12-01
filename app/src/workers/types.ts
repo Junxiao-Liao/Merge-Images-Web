@@ -1,10 +1,15 @@
-import type { BackgroundColor, Direction, MergeMode } from '../shared/types';
+import type {
+	BackgroundColor,
+	Direction,
+	MergeMode,
+	ScrollStitchConfidence,
+} from '../shared/types';
 
 export interface MergeOptionsMessage {
 	direction: Direction;
 	mode: MergeMode;
 	background: BackgroundColor;
-	overlapSensitivity: number;
+	confidence: ScrollStitchConfidence;
 }
 
 export interface MergeRequest {

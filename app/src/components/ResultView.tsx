@@ -20,7 +20,7 @@ export default function ResultView() {
 			<section className="result-hero">
 				<div>
 					<span className="eyebrow">Merge complete</span>
-					<h1>Your image is ready.</h1>
+					<h1>Merged PNG ready.</h1>
 					<p>
 						{formatDimensions(result.width, result.height)} • PNG • {formatBytes(result.size)}
 					</p>
@@ -69,7 +69,7 @@ export default function ResultView() {
 						>
 							<Plus size={16} />
 						</button>
-						<button type="button" aria-label="Fit preview" onClick={() => setZoom(100)}>
+						<button type="button" aria-label="Reset zoom" onClick={() => setZoom(100)}>
 							<Maximize2 size={16} />
 						</button>
 					</div>
