@@ -1,0 +1,38 @@
+import type { BackgroundColor, Direction, MergeMode } from '../shared/types';
+
+export interface MergeOptionsMessage {
+	direction: Direction;
+	mode: MergeMode;
+	background: BackgroundColor;
+	overlapSensitivity: number;
+}
+
+export interface MergeRequest {
+	type: 'MERGE_REQUEST';
+	files: File[];
+	options: MergeOptionsMessage;
+	basePath: string;
+}
+
+export interface MergeSuccess {
+	type: 'MERGE_SUCCESS';
+	bytes: ArrayBuffer;
+	width: number;
+	height: number;
+	mime: 'image/png';
+}
+
+export interface MergeError {
+	type: 'MERGE_ERROR';
+	code: string;
+	message: string;
+	fileIndex?: number;
+}
+
+export interface MergeProgress {
+	type: 'MERGE_PROGRESS';
+	stage: string;
+	percent: number;
+}
+
+export type MergeResponse = MergeSuccess | MergeError | MergeProgress;

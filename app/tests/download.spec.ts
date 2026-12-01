@@ -7,26 +7,22 @@ test.describe('Download', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto('/');
 
-
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'red.png'),
-			path.join(fixturesDir, 'blue.png')
+			path.join(fixturesDir, 'blue.png'),
 		]);
-
 
 		await expect(page.getByTestId('image-item')).toHaveCount(2);
 
 		const mergeButton = page.getByTestId('merge-button');
 		await mergeButton.click();
 
-
 		await expect(page).toHaveURL(/\/preview/);
 		await expect(page.getByTestId('preview')).toBeVisible({ timeout: 30000 });
 	});
 
 	test('should show download button after merge', async ({ page }) => {
-
 		await expect(page).toHaveURL(/\/preview/);
 
 		const downloadButton = page.getByTestId('download-button');
@@ -35,23 +31,19 @@ test.describe('Download', () => {
 	});
 
 	test('should trigger download on button click', async ({ page }) => {
-
 		await expect(page).toHaveURL(/\/preview/);
 
 		const downloadButton = page.getByTestId('download-button');
 
-
 		const downloadPromise = page.waitForEvent('download');
 
 		await downloadButton.click();
-
 
 		const download = await downloadPromise;
 		expect(download.suggestedFilename()).toBe('merged.png');
 	});
 
 	test('should show preview image', async ({ page }) => {
-
 		await expect(page).toHaveURL(/\/preview/);
 
 		const preview = page.getByTestId('preview');

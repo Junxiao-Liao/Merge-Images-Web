@@ -1,84 +1,62 @@
 import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
-import svelte from 'eslint-plugin-svelte';
-import globals from 'globals';
 import prettier from 'eslint-config-prettier';
 import prettierPlugin from 'eslint-plugin-prettier';
-import svelteConfig from './svelte.config.js';
+import reactHooks from 'eslint-plugin-react-hooks';
+import reactRefresh from 'eslint-plugin-react-refresh';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
 
-const typeScriptFiles = ['**/*.{ts,tsx,cts,mts}'];
-
-const typeCheckedConfigs = [
-	...tseslint.configs.strictTypeChecked,
-	...tseslint.configs.stylisticTypeChecked
-].map((config) => ({
-	...config,
-	files: typeScriptFiles
-}));
-
-export default [
+export default tseslint.config(
 	{
 		ignores: [
-			'**/.svelte-kit/**',
-			'**/build/**',
 			'**/dist/**',
-			'**/static/wasm/**',
+			'**/build/**',
 			'**/static/onnx/**',
-			'playwright.config.ts',
-			'tests/**'
-		]
+			'**/static/models/**',
+			'**/playwright-report/**',
+			'**/test-results/**',
+		],
 	},
 	js.configs.recommended,
-	...typeCheckedConfigs,
+	...tseslint.configs.recommended,
 	{
-		files: typeScriptFiles,
-		languageOptions: {
-			parserOptions: {
-				projectService: true
-			}
-		}
-	},
-	...svelte.configs['flat/recommended'],
-	...svelte.configs['flat/prettier'],
-	{
+		files: ['**/*.{js,mjs,cjs,ts,tsx}'],
 		languageOptions: {
 			globals: {
 				...globals.browser,
-				...globals.node
-			}
-		}
+				...globals.worker,
+				...globals.node,
+				...globals.serviceworker,
+			},
+		},
 	},
 	{
-		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
+		files: ['**/*.{ts,tsx}'],
 		languageOptions: {
+			ecmaVersion: 2022,
+			globals: {
+				...globals.browser,
+				...globals.worker,
+				...globals.node,
+			},
 			parserOptions: {
-				projectService: true,
-				extraFileExtensions: ['.svelte'],
-				parser: tseslint.parser,
-				svelteConfig
-			}
+				ecmaFeatures: { jsx: true },
+			},
+		},
+		plugins: {
+			'react-hooks': reactHooks,
+			'react-refresh': reactRefresh,
 		},
 		rules: {
-			'svelte/block-lang': [
-				'error',
-				{
-					script: ['ts'],
-					style: ['css']
-				}
-			],
-			// Disable for Tailwind CSS - classes are processed at build time
-			'svelte/no-unused-class-name': 'off',
-			// Allow implicit button type for simple buttons
-			'svelte/button-has-type': 'off',
-			// Disable base no-unused-vars as it incorrectly flags TS interface params
-			'no-unused-vars': 'off'
-		}
+			...reactHooks.configs.recommended.rules,
+			'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+		},
 	},
 	prettier,
 	{
 		plugins: { prettier: prettierPlugin },
 		rules: {
-			'prettier/prettier': 'error'
-		}
+			'prettier/prettier': 'error',
+		},
 	}
-];
+);

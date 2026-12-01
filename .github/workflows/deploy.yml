@@ -17,30 +17,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      BASE_PATH: /Merge-Images-Web
     steps:
       - uses: actions/checkout@v4
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Rust build
-        working-directory: engine
-        run: cargo build
-
-      - name: Rust lint (fmt)
-        working-directory: engine
-        run: cargo fmt -- --check
-
-      - name: Rust lint (clippy)
-        working-directory: engine
-        run: cargo clippy --all-targets --all-features -- -D warnings
-
-      - name: Install wasm-pack
-        run: cargo install wasm-pack
-
-      - name: Build WASM
-        working-directory: engine
-        run: wasm-pack build --target web --out-dir ../app/static/wasm
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -57,11 +37,11 @@ jobs:
         working-directory: app
         run: npm run check:standards
 
-      - name: Svelte lint
+      - name: Lint
         working-directory: app
         run: npm run lint
 
-      - name: Svelte type check
+      - name: Type check
         working-directory: app
         run: npm run check
 
@@ -70,7 +50,6 @@ jobs:
         run: npm run build
         env:
           NODE_ENV: production
-          BASE_PATH: /Merge-Images-Web
 
       - name: Install Playwright browsers
         working-directory: app
@@ -83,7 +62,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: app/build
+          path: app/dist
 
   deploy:
     environment:

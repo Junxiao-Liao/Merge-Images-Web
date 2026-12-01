@@ -7,21 +7,18 @@ test.describe('Image Reorder', () => {
 	test.beforeEach(async ({ page }) => {
 		await page.goto('/');
 
-
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'red.png'),
 			path.join(fixturesDir, 'blue.png'),
-			path.join(fixturesDir, 'green.png')
+			path.join(fixturesDir, 'green.png'),
 		]);
-
 
 		await expect(page.getByTestId('image-item')).toHaveCount(3);
 	});
 
 	test('should display position indicators', async ({ page }) => {
 		const items = page.getByTestId('image-item');
-
 
 		await expect(items.nth(0).locator('span').filter({ hasText: '1' })).toBeVisible();
 		await expect(items.nth(1).locator('span').filter({ hasText: '2' })).toBeVisible();
@@ -31,15 +28,12 @@ test.describe('Image Reorder', () => {
 	test('should move image up', async ({ page }) => {
 		const items = page.getByTestId('image-item');
 
-
 		const secondItemName = await items.nth(1).locator('p').textContent();
 		expect(secondItemName).toContain('blue');
-
 
 		await items.nth(1).hover();
 		const moveUpButton = items.nth(1).getByRole('button', { name: 'Move up' });
 		await moveUpButton.click();
-
 
 		const newFirstItemName = await items.nth(0).locator('p').textContent();
 		expect(newFirstItemName).toContain('blue');
@@ -48,15 +42,12 @@ test.describe('Image Reorder', () => {
 	test('should move image down', async ({ page }) => {
 		const items = page.getByTestId('image-item');
 
-
 		const firstItemName = await items.nth(0).locator('p').textContent();
 		expect(firstItemName).toContain('red');
-
 
 		await items.nth(0).hover();
 		const moveDownButton = items.nth(0).getByRole('button', { name: 'Move down' });
 		await moveDownButton.click();
-
 
 		const newSecondItemName = await items.nth(1).locator('p').textContent();
 		expect(newSecondItemName).toContain('red');
@@ -82,14 +73,11 @@ test.describe('Image Reorder', () => {
 		const items = page.getByTestId('image-item');
 		await expect(items).toHaveCount(3);
 
-
 		await items.nth(0).hover();
 		const removeButton = items.nth(0).getByRole('button', { name: 'Remove' });
 		await removeButton.click();
 
-
 		await expect(items).toHaveCount(2);
-
 
 		const newFirstItemName = await items.nth(0).locator('p').textContent();
 		expect(newFirstItemName).toContain('blue');

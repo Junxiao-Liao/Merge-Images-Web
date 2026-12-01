@@ -1,7 +1,23 @@
-import { sveltekit } from '@sveltejs/kit/vite';
-import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+function normalizeBase(value: string | undefined): string {
+	if (!value) return '/';
+	const withLeading = value.startsWith('/') ? value : `/${value}`;
+	return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
 export default defineConfig({
-	plugins: [tailwindcss(), sveltekit()]
+	base: normalizeBase(process.env.BASE_PATH),
+	plugins: [react()],
+	resolve: {
+		conditions: ['onnxruntime-web-use-extern-wasm'],
+	},
+	publicDir: 'static',
+	build: {
+		outDir: 'dist',
+	},
+	worker: {
+		format: 'es',
+	},
 });

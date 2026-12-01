@@ -4,13 +4,8 @@ import { fileURLToPath } from 'node:url';
 
 const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const repoRoot = join(appRoot, '..');
-const scannedRoots = [
-	join(appRoot, 'src'),
-	join(appRoot, 'tests'),
-	join(appRoot, 'scripts'),
-	join(repoRoot, 'engine', 'src')
-];
-const extensions = new Set(['.ts', '.svelte', '.js', '.mjs', '.css', '.rs']);
+const scannedRoots = [join(appRoot, 'src'), join(appRoot, 'tests')];
+const extensions = new Set(['.ts', '.tsx', '.js', '.mjs', '.css']);
 const failures = [];
 
 function extensionOf(path) {
@@ -77,13 +72,6 @@ for (const root of scannedRoots) {
 		const rel = relative(repoRoot, path);
 		const text = readFileSync(path, 'utf8');
 		if (hasComment(text)) failures.push(`${rel}: source comment`);
-		if (
-			text.includes('#[cfg' + '(test)]') ||
-			text.includes('#[test' + ']') ||
-			text.includes('wasm_bindgen' + '_test')
-		) {
-			failures.push(`${rel}: Rust unit test construct`);
-		}
 		if ((rel.includes('.test.') || rel.includes('.spec.')) && !rel.startsWith('app/tests/')) {
 			failures.push(`${rel}: non-E2E test location`);
 		}

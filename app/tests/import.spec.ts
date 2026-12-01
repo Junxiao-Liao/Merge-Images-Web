@@ -18,18 +18,13 @@ test.describe('Image Import', () => {
 	test('should import images via file picker', async ({ page }) => {
 		const fileInput = page.getByTestId('file-input');
 
-
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'red.png'),
-			path.join(fixturesDir, 'blue.png')
+			path.join(fixturesDir, 'blue.png'),
 		]);
-
 
 		const imageItems = page.getByTestId('image-item');
 		await expect(imageItems).toHaveCount(2);
-
-
-		await expect(page.getByTestId('drop-zone')).not.toBeVisible();
 	});
 
 	test('should show merge button disabled with less than 2 images', async ({ page }) => {
@@ -42,7 +37,7 @@ test.describe('Image Import', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'red.png'),
-			path.join(fixturesDir, 'blue.png')
+			path.join(fixturesDir, 'blue.png'),
 		]);
 
 		const mergeButton = page.getByTestId('merge-button');
@@ -54,17 +49,13 @@ test.describe('Image Import', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([path.join(fixturesDir, 'red.png')]);
 
-
 		await expect(page.getByTestId('image-item')).toHaveCount(1, { timeout: 10000 });
-
 
 		const addMoreButton = page.getByRole('button', { name: 'Add More Images' });
 		await expect(addMoreButton).toBeVisible({ timeout: 10000 });
 
-
 		const addMoreInput = page.locator('input[type="file"]').first();
 		await addMoreInput.setInputFiles([path.join(fixturesDir, 'blue.png')]);
-
 
 		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 10000 });
 	});

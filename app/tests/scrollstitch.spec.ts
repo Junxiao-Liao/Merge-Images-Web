@@ -9,7 +9,7 @@ test.describe('Scroll Stitch', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'scroll-first.png'),
-			path.join(fixturesDir, 'scroll-second.png')
+			path.join(fixturesDir, 'scroll-second.png'),
 		]);
 		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
@@ -31,7 +31,7 @@ test.describe('Scroll Stitch horizontal', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'horizontal-scroll-first.png'),
-			path.join(fixturesDir, 'horizontal-scroll-second.png')
+			path.join(fixturesDir, 'horizontal-scroll-second.png'),
 		]);
 		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Horizontal' }).click();
@@ -54,7 +54,7 @@ test.describe('Scroll Stitch fallback', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'scroll-second.png'),
-			path.join(fixturesDir, 'scroll-first.png')
+			path.join(fixturesDir, 'scroll-first.png'),
 		]);
 		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
@@ -70,7 +70,7 @@ test.describe('Scroll Stitch fallback', () => {
 		const fileInput = page.getByTestId('file-input');
 		await fileInput.setInputFiles([
 			path.join(fixturesDir, 'red.png'),
-			path.join(fixturesDir, 'blue.png')
+			path.join(fixturesDir, 'blue.png'),
 		]);
 		await expect(page.getByTestId('image-item')).toHaveCount(2, { timeout: 15000 });
 		await page.getByRole('button', { name: 'Scroll Stitch' }).click();
