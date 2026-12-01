@@ -1090,17 +1090,9 @@ function basePair(
 		secondInputIndex: index + 1,
 		forwardProbability: prediction.probability,
 		reverseProbability: prediction.oppositeProbability,
-		predictedFirstBottomCrop: clampInteger(
-			prediction.firstBottomCropNorm * first.height,
-			0,
-			first.height - 1
-		),
-		predictedSecondTopCrop: clampInteger(
-			prediction.secondTopCropNorm * second.height,
-			0,
-			second.height - 1
-		),
-		predictedOverlap: clampInteger(prediction.overlapNorm * second.height, 0, second.height - 1),
+		predictedFirstBottomCrop: normToPx(prediction.firstBottomCropNorm, first.height),
+		predictedSecondTopCrop: normToPx(prediction.secondTopCropNorm, second.height),
+		predictedOverlap: normToPx(prediction.overlapNorm, second.height),
 		predictedScrollShift: pythonRound(finiteScalar(prediction.scrollShiftNorm) * second.height),
 		accepted: false,
 		state: 'fallback',
@@ -1114,26 +1106,10 @@ function basePair(
 		validSeamOffsetMax: 0,
 		outputBoundaryX: 0,
 		outputBoundaryY: 0,
-		predictedFirstTopChrome: clampInteger(
-			prediction.firstTopChromeNorm * first.height,
-			0,
-			first.height - 1
-		),
-		predictedFirstBottomChrome: clampInteger(
-			prediction.firstBottomChromeNorm * first.height,
-			0,
-			first.height - 1
-		),
-		predictedSecondTopChrome: clampInteger(
-			prediction.secondTopChromeNorm * second.height,
-			0,
-			second.height - 1
-		),
-		predictedSecondBottomChrome: clampInteger(
-			prediction.secondBottomChromeNorm * second.height,
-			0,
-			second.height - 1
-		),
+		predictedFirstTopChrome: normToPx(prediction.firstTopChromeNorm, first.height),
+		predictedFirstBottomChrome: normToPx(prediction.firstBottomChromeNorm, first.height),
+		predictedSecondTopChrome: normToPx(prediction.secondTopChromeNorm, second.height),
+		predictedSecondBottomChrome: normToPx(prediction.secondBottomChromeNorm, second.height),
 		shiftAlignmentMargin: prediction.shiftAlignmentMargin,
 		refinedScrollShift: 0,
 		refinedOverlap: 0,
