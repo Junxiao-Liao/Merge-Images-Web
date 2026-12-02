@@ -1,5 +1,7 @@
 import { Moon, Sun } from 'lucide-react';
 import { useMergerStore } from '../store';
+import { useI18n } from '../lib/useI18n';
+import type { LanguageName } from '../lib/i18n';
 
 function GitHubIcon() {
 	return (
@@ -22,26 +24,39 @@ function GitHubIcon() {
 
 export default function Header() {
 	const theme = useMergerStore((state) => state.theme);
+	const language = useMergerStore((state) => state.language);
 	const setTheme = useMergerStore((state) => state.setTheme);
+	const setLanguage = useMergerStore((state) => state.setLanguage);
+	const { t } = useI18n();
 	return (
 		<header className="site-header">
 			<div className="header-inner">
-				<a className="brand" href="./" aria-label="Merge Images home">
+				<a className="brand" href="./" aria-label={t('app.home')}>
 					<span className="brand-mark" aria-hidden="true">
 						M
 					</span>
 					<span>
 						<strong>Merge Images</strong>
-						<small>Image merging utility</small>
+						<small>{t('app.tagline')}</small>
 					</span>
 				</a>
 				<div className="header-actions">
+					<select
+						className="language-select"
+						data-testid="language-select"
+						aria-label={t('header.language')}
+						value={language}
+						onChange={(event) => setLanguage(event.target.value as LanguageName)}
+					>
+						<option value="en">English</option>
+						<option value="zh-CN">简体中文</option>
+					</select>
 					<a
 						className="icon-button"
 						href="https://github.com/Junxiao-Liao/Merge-Images-Web"
 						target="_blank"
 						rel="noreferrer"
-						aria-label="GitHub repository"
+						aria-label={t('header.githubRepository')}
 					>
 						<GitHubIcon />
 					</a>
@@ -49,7 +64,7 @@ export default function Header() {
 						className="icon-button"
 						type="button"
 						onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-						aria-label="Toggle theme"
+						aria-label={t('header.toggleTheme')}
 					>
 						{theme === 'dark' ? <Sun size={19} /> : <Moon size={19} />}
 					</button>

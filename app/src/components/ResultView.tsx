@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	ArrowLeft,
 	Copy,
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useMergerStore } from '../store';
 import { formatBytes, formatDimensions } from '../lib/format';
+import { useI18n } from '../lib/useI18n';
+import ImageLightbox from './ImageLightbox';
 import SeamDiagnostics from './SeamDiagnostics';
 import SeamOverlay from './SeamOverlay';
 
@@ -33,18 +35,76 @@ function shareImageSupported(blob: Blob): boolean {
 	}
 }
 
+function readContentBox(element: HTMLElement) {
+	const style = window.getComputedStyle(element);
+	const horizontal = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+	const vertical = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+	return {
+		width: Math.max(0, element.clientWidth - horizontal),
+		height: Math.max(0, element.clientHeight - vertical),
+	};
+}
+
+type ActionMessageKey = 'result.copied' | 'result.copyFailed' | 'result.shareFailed';
+
 export default function ResultView() {
 	const result = useMergerStore((state) => state.result);
 	const status = useMergerStore((state) => state.status);
 	const setView = useMergerStore((state) => state.setView);
 	const resetAll = useMergerStore((state) => state.resetAll);
-	const [zoom, setZoom] = useState(100);
+	const [zoomScale, setZoomScale] = useState<number | null>(null);
 	const [adjustingSeams, setAdjustingSeams] = useState(false);
-	const [actionMessage, setActionMessage] = useState('');
+	const [actionMessageKey, setActionMessageKey] = useState<ActionMessageKey | null>(null);
+	const [lightboxOpen, setLightboxOpen] = useState(false);
+	const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+	const surfaceRef = useRef<HTMLDivElement>(null);
+	const { t, language } = useI18n();
+
+	useEffect(() => {
+		const element = surfaceRef.current;
+		if (!element) return;
+		const update = () => setViewportSize(readContentBox(element));
+		update();
+		const observer = new ResizeObserver(update);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
+
+	const lightboxImages = useMemo(
+		() =>
+			result
+				? [
+						{
+							id: 'merged-result',
+							name: 'merged.png',
+							size: result.size,
+							thumbnailUrl: result.url,
+						},
+					]
+				: [],
+		[result]
+	);
+
 	if (!result) return null;
 	const stitchPlan = result.stitchPlan;
 	const verticalSeams = stitchPlan?.direction === 'vertical';
 	const busy = status === 'processing';
+	const fitScale =
+		viewportSize.width > 0 && viewportSize.height > 0
+			? Math.min(1, viewportSize.width / result.width, viewportSize.height / result.height)
+			: 1;
+	const displayScale = zoomScale ?? fitScale;
+	const frameWidth = Math.max(1, Math.round(result.width * displayScale));
+	const displayPercent = Math.max(1, Math.round(displayScale * 100));
+	const actionMessage = actionMessageKey ? t(actionMessageKey) : '';
+	const changeZoom = (factor: number) => {
+		const base = zoomScale ?? fitScale;
+		const next = factor > 1 ? Math.min(4, base * factor) : Math.max(fitScale * 0.5, base * factor);
+		setZoomScale(next);
+	};
+	const openLightbox = () => {
+		if (!adjustingSeams) setLightboxOpen(true);
+	};
 	const download = () => {
 		const anchor = document.createElement('a');
 		anchor.href = result.url;
@@ -54,19 +114,19 @@ export default function ResultView() {
 	const copyImage = async () => {
 		try {
 			await navigator.clipboard.write([new ClipboardItem({ [result.blob.type]: result.blob })]);
-			setActionMessage('Image copied.');
+			setActionMessageKey('result.copied');
 		} catch {
-			setActionMessage('Copy was not completed.');
+			setActionMessageKey('result.copyFailed');
 		}
 	};
 	const shareImage = async () => {
 		try {
 			const file = new File([result.blob], 'merged.png', { type: result.blob.type });
-			await navigator.share({ files: [file], title: 'Merged image' });
-			setActionMessage('');
+			await navigator.share({ files: [file], title: t('result.shareTitle') });
+			setActionMessageKey(null);
 		} catch (error) {
 			if (!(error instanceof DOMException && error.name === 'AbortError')) {
-				setActionMessage('Share was not completed.');
+				setActionMessageKey('result.shareFailed');
 			}
 		}
 	};
@@ -74,10 +134,11 @@ export default function ResultView() {
 		<div className="result-shell">
 			<section className="result-hero seam-result-hero">
 				<div>
-					<span className="eyebrow">Merge complete</span>
-					<h1>Merged PNG ready.</h1>
+					<span className="eyebrow">{t('result.mergeComplete')}</span>
+					<h1>{t('result.ready')}</h1>
 					<p>
-						{formatDimensions(result.width, result.height)} • PNG • {formatBytes(result.size)}
+						{formatDimensions(result.width, result.height, language)} • PNG •{' '}
+						{formatBytes(result.size, language)}
 						{actionMessage ? ` • ${actionMessage}` : ''}
 					</p>
 					{stitchPlan && <SeamDiagnostics plan={stitchPlan} />}
@@ -90,7 +151,7 @@ export default function ResultView() {
 						onClick={download}
 					>
 						<Download size={17} />
-						Download merged.png
+						{t('result.download')}
 					</button>
 					{clipboardImageSupported() && (
 						<button
@@ -100,7 +161,7 @@ export default function ResultView() {
 							onClick={() => void copyImage()}
 						>
 							<Copy size={17} />
-							Copy image
+							{t('result.copyImage')}
 						</button>
 					)}
 					{shareImageSupported(result.blob) && (
@@ -111,7 +172,7 @@ export default function ResultView() {
 							onClick={() => void shareImage()}
 						>
 							<Share2 size={17} />
-							Share
+							{t('result.share')}
 						</button>
 					)}
 					{stitchPlan && (
@@ -122,68 +183,86 @@ export default function ResultView() {
 							aria-pressed={adjustingSeams}
 							disabled={!verticalSeams || busy}
 							title={
-								verticalSeams
-									? 'Adjust Scroll Stitch seams'
-									: 'Horizontal seam editing is not available'
+								verticalSeams ? t('result.adjustSeamsTitle') : t('result.horizontalSeamUnavailable')
 							}
 							onClick={() => setAdjustingSeams((value) => !value)}
 						>
 							<Scissors size={17} />
-							Adjust seams
+							{t('result.adjustSeams')}
 						</button>
 					)}
 					<button className="button secondary" type="button" onClick={resetAll}>
 						<RotateCcw size={17} />
-						Start over
+						{t('result.startOver')}
 					</button>
 					<button className="button secondary" type="button" onClick={() => setView('editor')}>
 						<ArrowLeft size={17} />
-						Return to Editor
+						{t('result.returnToEditor')}
 					</button>
 				</div>
 			</section>
-			<section className="preview-panel" data-testid="preview" aria-label="Merged image preview">
+			<section className="preview-panel" data-testid="preview" aria-label={t('result.previewAria')}>
 				<div className="preview-toolbar">
 					<div className="preview-meta">
-						<strong>Preview</strong>
+						<strong>{t('result.preview')}</strong>
 						<span>
-							{formatDimensions(result.width, result.height)} • {formatBytes(result.size)}
+							{formatDimensions(result.width, result.height, language)} •{' '}
+							{formatBytes(result.size, language)} • {t('result.clickToEnlarge')}
 						</span>
 					</div>
-					<div className="zoom-controls" aria-label="Preview zoom">
+					<div className="zoom-controls" aria-label={t('result.zoomAria')}>
 						<button
 							type="button"
-							aria-label="Zoom out"
-							onClick={() => setZoom((value) => Math.max(25, value - 25))}
+							aria-label={t('result.zoomOut')}
+							onClick={() => changeZoom(1 / 1.25)}
 						>
 							<Minus size={16} />
 						</button>
-						<span>{zoom}%</span>
-						<button
-							type="button"
-							aria-label="Zoom in"
-							onClick={() => setZoom((value) => Math.min(300, value + 25))}
-						>
+						<span>{zoomScale === null ? t('result.fit') : `${displayPercent}%`}</span>
+						<button type="button" aria-label={t('result.zoomIn')} onClick={() => changeZoom(1.25)}>
 							<Plus size={16} />
 						</button>
-						<button type="button" aria-label="Reset zoom" onClick={() => setZoom(100)}>
+						<button
+							type="button"
+							aria-label={t('result.fitEntireImage')}
+							title={t('result.fitEntireImage')}
+							onClick={() => setZoomScale(null)}
+						>
 							<Maximize2 size={16} />
 						</button>
 					</div>
 				</div>
-				<div className="preview-surface">
+				<div className="preview-surface" ref={surfaceRef}>
 					<div
-						className="seam-preview-frame"
+						className={`seam-preview-frame ${adjustingSeams ? 'editing' : 'interactive'}`}
 						data-testid="seam-preview-frame"
-						style={{ width: `min(${(result.width * zoom) / 100}px, 100%)` }}
+						style={{ width: `${frameWidth}px` }}
+						role={adjustingSeams ? undefined : 'button'}
+						tabIndex={adjustingSeams ? undefined : 0}
+						aria-label={t('result.openLargePreview')}
+						onClick={openLightbox}
+						onKeyDown={(event) => {
+							if ((event.key === 'Enter' || event.key === ' ') && !adjustingSeams) {
+								event.preventDefault();
+								setLightboxOpen(true);
+							}
+						}}
 					>
-						<img src={result.url} alt="Merged result" draggable={false} />
+						<img src={result.url} alt={t('result.mergedResultAlt')} draggable={false} />
 						{adjustingSeams && stitchPlan && verticalSeams && (
 							<SeamOverlay key={result.url} plan={stitchPlan} />
 						)}
 					</div>
 				</div>
 			</section>
+			{lightboxOpen && (
+				<ImageLightbox
+					images={lightboxImages}
+					currentId="merged-result"
+					onClose={() => setLightboxOpen(false)}
+					onNavigate={() => {}}
+				/>
+			)}
 		</div>
 	);
 }

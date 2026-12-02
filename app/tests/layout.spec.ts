@@ -44,7 +44,7 @@ test.describe('Desktop layout', () => {
 		expect(metrics.mergeVisible).toBe(true);
 	});
 
-	test('scrolls large results inside the preview panel', async ({ page }) => {
+	test('fits large results inside the preview panel and opens a large viewer', async ({ page }) => {
 		await page.goto('/');
 		await page
 			.getByTestId('file-input')
@@ -57,20 +57,33 @@ test.describe('Desktop layout', () => {
 		await expect(page.getByTestId('preview')).toBeVisible({ timeout: 30000 });
 		const metrics = await page.evaluate(() => {
 			const surface = document.querySelector('.preview-surface');
+			const frame = document.querySelector('[data-testid="seam-preview-frame"]');
 			const downloadButton = document.querySelector('[data-testid="download-button"]');
-			if (!surface || !downloadButton) throw new Error('result layout elements missing');
+			if (!surface || !frame || !downloadButton) throw new Error('result layout elements missing');
+			const frameBounds = frame.getBoundingClientRect();
 			const buttonBounds = downloadButton.getBoundingClientRect();
 			return {
 				pageScrollHeight: document.documentElement.scrollHeight,
 				pageClientHeight: document.documentElement.clientHeight,
 				surfaceScrollHeight: surface.scrollHeight,
 				surfaceClientHeight: surface.clientHeight,
+				surfaceScrollWidth: surface.scrollWidth,
+				surfaceClientWidth: surface.clientWidth,
+				frameHeight: frameBounds.height,
 				downloadVisible: buttonBounds.top >= 0 && buttonBounds.bottom <= window.innerHeight,
 			};
 		});
 		expect(metrics.pageScrollHeight).toBeLessThanOrEqual(metrics.pageClientHeight + 1);
-		expect(metrics.surfaceScrollHeight).toBeGreaterThan(metrics.surfaceClientHeight);
+		expect(metrics.surfaceScrollHeight).toBeLessThanOrEqual(metrics.surfaceClientHeight + 1);
+		expect(metrics.surfaceScrollWidth).toBeLessThanOrEqual(metrics.surfaceClientWidth + 1);
+		expect(metrics.frameHeight).toBeLessThanOrEqual(metrics.surfaceClientHeight);
 		expect(metrics.downloadVisible).toBe(true);
+		await page.getByTestId('seam-preview-frame').click();
+		await expect(page.getByTestId('image-lightbox')).toBeVisible();
+		await expect(page.locator('.lightbox-meta')).toContainText('merged.png');
+		await expect(page.locator('.lightbox-meta')).toContainText('1 of 1');
+		await page.getByTestId('lightbox-close').click();
+		await expect(page.getByTestId('image-lightbox')).toHaveCount(0);
 	});
 });
 

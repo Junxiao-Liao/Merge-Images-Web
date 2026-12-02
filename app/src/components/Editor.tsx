@@ -4,15 +4,19 @@ import Controls from './Controls';
 import DropZone from './DropZone';
 import ImageQueue from './ImageQueue';
 import { useMergerStore } from '../store';
+import { useI18n } from '../lib/useI18n';
+import type { TranslationKey } from '../lib/i18n';
 
 function ProgressModal() {
 	const progressStage = useMergerStore((state) => state.progressStage);
+	const progressStageParams = useMergerStore((state) => state.progressStageParams);
 	const progressPercent = useMergerStore((state) => state.progressPercent);
+	const { t } = useI18n();
 	const percent = Math.max(0, Math.min(100, Math.round(progressPercent)));
 	return (
 		<div className="merge-progress-backdrop">
 			<div className="merge-progress-dialog" role="status" aria-live="polite">
-				<span className="eyebrow">Merging images</span>
+				<span className="eyebrow">{t('progress.mergingImages')}</span>
 				<strong className="merge-progress-percent">{percent}%</strong>
 				<div
 					className="progress-track"
@@ -20,11 +24,15 @@ function ProgressModal() {
 					aria-valuenow={percent}
 					aria-valuemin={0}
 					aria-valuemax={100}
-					aria-label="Merge progress"
+					aria-label={t('progress.mergeProgress')}
 				>
 					<div className="progress-fill" style={{ width: `${percent}%` }} />
 				</div>
-				<span className="merge-progress-stage">{progressStage || 'Preparing images'}</span>
+				<span className="merge-progress-stage">
+					{progressStage
+						? t(`progress.${progressStage}` as TranslationKey, progressStageParams)
+						: t('progress.preparingImages')}
+				</span>
 			</div>
 		</div>
 	);
@@ -41,17 +49,19 @@ function ActionPanel({ optionsOpen, onToggleOptions }: ActionPanelProps) {
 	const mode = useMergerStore((state) => state.mode);
 	const direction = useMergerStore((state) => state.direction);
 	const startMerge = useMergerStore((state) => state.startMerge);
+	const { t } = useI18n();
 	const processing = status === 'processing';
 	const canMerge = images.length >= 2 && !processing;
 	const label = processing
-		? 'Merging...'
+		? t('editor.merging')
 		: images.length < 2
-			? 'Add at least 2 images'
-			: `Merge ${images.length} Images`;
-	const modeLabel = mode === 'scrollStitch' ? 'Scroll Stitch' : 'Direct';
-	const directionLabel = direction === 'vertical' ? 'Vertical' : 'Horizontal';
+			? t('editor.addAtLeastTwo')
+			: t('editor.mergeCount', { count: images.length });
+	const modeLabel = mode === 'scrollStitch' ? t('mode.scrollStitch') : t('mode.direct');
+	const directionLabel =
+		direction === 'vertical' ? t('direction.vertical') : t('direction.horizontal');
 	return (
-		<section className="panel action-panel" aria-label="Create merged image">
+		<section className="panel action-panel" aria-label={t('editor.createMergedImage')}>
 			<button
 				className="options-trigger"
 				type="button"
@@ -60,7 +70,7 @@ function ActionPanel({ optionsOpen, onToggleOptions }: ActionPanelProps) {
 				onClick={onToggleOptions}
 			>
 				<SlidersHorizontal size={16} />
-				<span className="options-trigger-label">Options</span>
+				<span className="options-trigger-label">{t('editor.options')}</span>
 				<span className="options-summary">
 					{modeLabel} · {directionLabel}
 				</span>
@@ -86,6 +96,7 @@ export default function Editor() {
 	const status = useMergerStore((state) => state.status);
 	const addFiles = useMergerStore((state) => state.addFiles);
 	const removeImage = useMergerStore((state) => state.removeImage);
+	const { t } = useI18n();
 	const inputRef = useRef<HTMLInputElement>(null);
 	const [optionsOpen, setOptionsOpen] = useState(false);
 	const openFilePicker = () => inputRef.current?.click();
@@ -113,26 +124,23 @@ export default function Editor() {
 				<div className="empty-state-grid">
 					<section className="panel empty-import-panel" aria-labelledby="empty-state-title">
 						<div className="panel-heading">
-							<span className="eyebrow">Input</span>
-							<h1 id="empty-state-title">Combine images into one PNG.</h1>
+							<span className="eyebrow">{t('editor.input')}</span>
+							<h1 id="empty-state-title">{t('editor.emptyTitle')}</h1>
 						</div>
-						<p className="empty-copy">
-							Add images, arrange them in order, and merge vertically or horizontally with Scroll
-							Stitch or Direct concatenation.
-						</p>
+						<p className="empty-copy">{t('editor.emptyCopy')}</p>
 						<DropZone onSelect={openFilePicker} onFiles={addFiles} />
-						<div className="feature-strip" aria-label="Key features">
+						<div className="feature-strip" aria-label={t('editor.keyFeatures')}>
 							<div>
 								<span className="feature-index">01</span>
-								<span>Direct concatenation</span>
+								<span>{t('editor.featureDirect')}</span>
 							</div>
 							<div>
 								<span className="feature-index">02</span>
-								<span>Scroll Stitch for scrolling captures</span>
+								<span>{t('editor.featureScrollStitch')}</span>
 							</div>
 							<div>
 								<span className="feature-index">03</span>
-								<span>Vertical or horizontal output</span>
+								<span>{t('editor.featureDirections')}</span>
 							</div>
 						</div>
 					</section>
@@ -149,23 +157,23 @@ export default function Editor() {
 					<section className="panel queue-panel" aria-labelledby="image-queue-title">
 						<div className="panel-heading row-heading">
 							<div>
-								<span className="eyebrow">Input sequence</span>
-								<h2 id="image-queue-title">{images.length} images</h2>
+								<span className="eyebrow">{t('editor.inputSequence')}</span>
+								<h2 id="image-queue-title">{t('editor.imageCount', { count: images.length })}</h2>
 							</div>
 							<div className="queue-actions">
 								<button className="button secondary small" type="button" onClick={openFilePicker}>
 									<Plus size={16} />
-									Add More Images
+									{t('editor.addMoreImages')}
 								</button>
 								<button
 									className="button secondary small"
 									type="button"
-									title="Clear all images"
+									title={t('editor.clearAllTitle')}
 									disabled={processing}
 									onClick={clearImages}
 								>
 									<Trash2 size={16} />
-									Clear
+									{t('editor.clear')}
 								</button>
 							</div>
 						</div>

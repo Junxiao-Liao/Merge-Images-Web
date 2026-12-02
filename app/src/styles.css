@@ -54,7 +54,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
 	font: inherit;
 }
 
@@ -69,6 +70,7 @@ button:disabled {
 
 button:focus-visible,
 a:focus-visible,
+select:focus-visible,
 .drop-zone:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
@@ -160,6 +162,15 @@ img {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+}
+
+.language-select {
+	height: 34px;
+	padding: 0 7px;
+	border: 1px solid var(--border-strong);
+	border-radius: 0;
+	background: transparent;
+	color: var(--text);
 }
 
 .icon-button {
@@ -902,6 +913,10 @@ img {
 	align-items: stretch;
 	gap: 12px;
 	padding: 14px 16px 8px;
+}
+
+.lightbox-stage.single {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .lightbox-nav {

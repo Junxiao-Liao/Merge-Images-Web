@@ -1,7 +1,32 @@
 import type { BackgroundColor, MergeOptions, StitchPlan } from '../shared/types';
-import type { MergeResponse, MergeSuccess, WorkerRequest } from '../workers/types';
+import type {
+	MergeErrorKey,
+	MergeProgressStage,
+	MergeResponse,
+	MergeSuccess,
+	WorkerRequest,
+} from '../workers/types';
 
-type ProgressCallback = (stage: string, percent: number) => void;
+type ProgressCallback = (
+	stage: MergeProgressStage,
+	percent: number,
+	params?: Record<string, string | number>
+) => void;
+
+export class MergeClientError extends Error {
+	readonly errorKey: MergeErrorKey;
+	readonly errorParams?: Record<string, string | number>;
+
+	constructor(
+		errorKey: MergeErrorKey,
+		message: string,
+		errorParams?: Record<string, string | number>
+	) {
+		super(message);
+		this.errorKey = errorKey;
+		this.errorParams = errorParams;
+	}
+}
 
 interface PendingRequest {
 	resolve: (value: MergeSuccess) => void;
@@ -25,19 +50,23 @@ function createWorker(): Worker {
 		}
 		if (!pending) return;
 		if (response.type === 'MERGE_PROGRESS') {
-			pending.onProgress?.(response.stage, response.percent);
+			pending.onProgress?.(response.stage, response.percent, response.stageParams);
 			return;
 		}
 		if (response.type === 'MERGE_SUCCESS') {
 			pending.resolve(response);
 		} else {
-			pending.reject(new Error(response.message));
+			pending.reject(
+				new MergeClientError(response.errorKey, response.message, response.errorParams)
+			);
 		}
 		pending = null;
 	};
 	instance.onerror = () => {
 		if (pending) {
-			pending.reject(new Error('The merge worker stopped unexpectedly.'));
+			pending.reject(
+				new MergeClientError('workerStopped', 'The merge worker stopped unexpectedly.')
+			);
 			pending = null;
 		}
 	};
@@ -66,7 +95,7 @@ async function postWorkerRequest(
 	onProgress?: ProgressCallback
 ): Promise<MergeSuccess> {
 	const instance = await waitForWorker();
-	if (pending) throw new Error('A merge is already in progress.');
+	if (pending) throw new MergeClientError('mergeInProgress', 'A merge is already in progress.');
 	return new Promise((resolve, reject) => {
 		pending = { resolve, reject, onProgress };
 		instance.postMessage(request);

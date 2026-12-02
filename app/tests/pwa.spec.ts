@@ -177,10 +177,18 @@ test.describe('PWA', () => {
 				`missing ${fragment}: ${urls.join(', ')}`
 			).toBe(true);
 		}
+		const diagnostics = page.getByTestId('build-diagnostics');
 		await page.getByTestId('build-diagnostics-summary').click();
-		await expect(page.getByTestId('build-diagnostics')).toContainText(info.buildVersion ?? '');
-		await expect(page.getByTestId('build-diagnostics')).toContainText(info.modelSha256 ?? '');
-		await expect(page.getByTestId('build-diagnostics')).toContainText(info.onnxRuntimeSha256 ?? '');
+		await expect(diagnostics).toContainText(info.buildVersion ?? '');
+		await expect(diagnostics).toContainText(info.modelSha256 ?? '');
+		await expect(diagnostics).toContainText(info.onnxRuntimeSha256 ?? '');
+		await expect(diagnostics).toHaveJSProperty('open', true);
+		await page.locator('.app-main').click({ position: { x: 24, y: 24 } });
+		await expect(diagnostics).toHaveJSProperty('open', false);
+		await page.getByTestId('build-diagnostics-summary').click();
+		await expect(diagnostics).toHaveJSProperty('open', true);
+		await page.keyboard.press('Escape');
+		await expect(diagnostics).toHaveJSProperty('open', false);
 	});
 
 	test('serves correctness-critical assets from the active cache while offline', async ({

@@ -1,10 +1,12 @@
 import { CircleAlert, X } from 'lucide-react';
 import { useMergerStore } from '../store';
+import { useI18n } from '../lib/useI18n';
 
 export default function ErrorDialog() {
 	const title = useMergerStore((state) => state.errorTitle);
 	const message = useMergerStore((state) => state.errorMessage);
 	const dismissError = useMergerStore((state) => state.dismissError);
+	const { t } = useI18n();
 	if (!title || !message) return null;
 	return (
 		<div className="error-backdrop" data-testid="error-backdrop" onClick={dismissError}>
@@ -26,13 +28,13 @@ export default function ErrorDialog() {
 				<button
 					className="icon-button error-close"
 					type="button"
-					aria-label="Dismiss"
+					aria-label={t('error.dismiss')}
 					onClick={dismissError}
 				>
 					<X size={18} />
 				</button>
 				<button className="button secondary error-action" type="button" onClick={dismissError}>
-					Close
+					{t('error.close')}
 				</button>
 			</div>
 		</div>

@@ -1,5 +1,6 @@
 import * as UTIF from 'utif2';
-import type { MergeResponse, WorkerRequest } from './types';
+import type { MergeProgressStage, MergeResponse, WorkerRequest } from './types';
+import { MergeWorkerError, workerError } from './errors';
 import {
 	analyzeScrollStitchPlan,
 	cropVertical,
@@ -33,8 +34,12 @@ interface StitchComposition {
 	plan: StitchPlan;
 }
 
-function postProgress(stage: string, percent: number): void {
-	self.postMessage({ type: 'MERGE_PROGRESS', stage, percent } satisfies MergeResponse);
+function postProgress(
+	stage: MergeProgressStage,
+	percent: number,
+	stageParams?: Record<string, string | number>
+): void {
+	self.postMessage({ type: 'MERGE_PROGRESS', stage, stageParams, percent } satisfies MergeResponse);
 }
 
 function isTiff(file: File): boolean {
@@ -46,7 +51,7 @@ async function decodeTiff(file: File): Promise<ImageBitmap> {
 	const buffer = await file.arrayBuffer();
 	const ifds = UTIF.decode(buffer);
 	const ifd = ifds[0];
-	if (!ifd) throw new Error('The TIFF file does not contain an image.');
+	if (!ifd) throw workerError('decodeTiffEmpty', 'The TIFF file does not contain an image.');
 	UTIF.decodeImage(buffer, ifd);
 	const rgba = UTIF.toRGBA8(ifd);
 	const pixels = new ImageData(new Uint8ClampedArray(rgba), ifd.width, ifd.height);
@@ -60,8 +65,13 @@ async function decodeFile(file: File, index: number): Promise<WorkingImage> {
 			: await createImageBitmap(file, { imageOrientation: 'from-image' } as ImageBitmapOptions);
 		return { image: bitmap, width: bitmap.width, height: bitmap.height };
 	} catch (error) {
-		const suffix = error instanceof Error ? ` ${error.message}` : '';
-		throw new Error(`Could not decode image ${index + 1} (${file.name}).${suffix}`);
+		if (error instanceof MergeWorkerError) throw error;
+		const detail = error instanceof Error ? error.message : '';
+		throw workerError(
+			'decodeImage',
+			`Could not decode image ${index + 1} (${file.name}).${detail ? ` ${detail}` : ''}`,
+			{ index: index + 1, name: file.name, detail }
+		);
 	}
 }
 
@@ -86,7 +96,8 @@ function mergeToCanvas(
 	direction: Direction,
 	background: BackgroundColor
 ): CompositionResult {
-	if (items.length === 0) throw new Error('Add at least two images before merging.');
+	if (items.length === 0)
+		throw workerError('needTwoImages', 'Add at least two images before merging.');
 	const target = Math.max(
 		...items.map((item) => (direction === 'vertical' ? item.width : item.height))
 	);
@@ -103,14 +114,14 @@ function mergeToCanvas(
 		outputWidth <= 0 ||
 		outputHeight <= 0
 	) {
-		throw new Error('The output image dimensions are invalid.');
+		throw workerError('invalidOutputDimensions', 'The output image dimensions are invalid.');
 	}
 	if (outputWidth * outputHeight > 160_000_000) {
-		throw new Error('The merged image is too large for this device.');
+		throw workerError('outputTooLarge', 'The merged image is too large for this device.');
 	}
 	const canvas = new OffscreenCanvas(outputWidth, outputHeight);
 	const context = canvas.getContext('2d');
-	if (!context) throw new Error('Canvas rendering is unavailable.');
+	if (!context) throw workerError('canvasUnavailable', 'Canvas rendering is unavailable.');
 	context.imageSmoothingEnabled = true;
 	context.imageSmoothingQuality = 'high';
 	if (background.a > 0) {
@@ -206,10 +217,13 @@ function validateStitchPlanInputs(
 	working: WorkingImage[]
 ): void {
 	if (plan.schemaVersion !== STITCH_PLAN_SCHEMA_VERSION) {
-		throw new Error('The stitch plan version is not supported.');
+		throw workerError('unsupportedStitchPlanVersion', 'The stitch plan version is not supported.');
 	}
 	if (plan.inputs.length !== decoded.length) {
-		throw new Error('The stitch plan no longer matches the original images.');
+		throw workerError(
+			'stitchPlanMismatch',
+			'The stitch plan no longer matches the original images.'
+		);
 	}
 	for (let index = 0; index < decoded.length; index++) {
 		const input = plan.inputs[index];
@@ -220,7 +234,10 @@ function validateStitchPlanInputs(
 			input.analysisWidth !== working[index].width ||
 			input.analysisHeight !== working[index].height
 		) {
-			throw new Error('The stitch plan no longer matches the original images.');
+			throw workerError(
+				'stitchPlanMismatch',
+				'The stitch plan no longer matches the original images.'
+			);
 		}
 	}
 }
@@ -275,7 +292,7 @@ async function handleMergeRequest(
 	decoded: WorkingImage[]
 ): Promise<StitchComposition | CompositionResult> {
 	if (request.options.mode === 'scrollStitch') {
-		postProgress('Analyzing scrolling captures', 20);
+		postProgress('analyzingScrollingCaptures', 20);
 		const analysis = await analyzeScrollStitchPlan(
 			decoded,
 			request.options.direction,
@@ -283,10 +300,10 @@ async function handleMergeRequest(
 			request.basePath,
 			postProgress
 		);
-		postProgress('Composing image', 70);
+		postProgress('composingImage', 70);
 		return composeAnalyzedScrollStitch(analysis, request.options.background);
 	}
-	postProgress('Composing image', 70);
+	postProgress('composingImage', 70);
 	return mergeToCanvas(decoded, request.options.direction, request.options.background);
 }
 
@@ -294,7 +311,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 	const request = event.data;
 	let decoded: WorkingImage[] = [];
 	try {
-		postProgress('Decoding images', 10);
+		postProgress('decodingImages', 10);
 		decoded = await Promise.all(request.files.map((file, index) => decodeFile(file, index)));
 		let output: OffscreenCanvas;
 		let stitchPlan: StitchPlan | null = null;
@@ -307,12 +324,12 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 				output = composed.canvas;
 			}
 		} else {
-			postProgress('Recomposing image', 55);
+			postProgress('recomposingImage', 55);
 			const composed = composeEditedStitchPlan(decoded, request.plan, request.background);
 			output = composed.canvas;
 			stitchPlan = composed.plan;
 		}
-		postProgress('Encoding PNG', 90);
+		postProgress('encodingPng', 90);
 		const bytes = await encodePng(output);
 		const response: MergeResponse = {
 			type: 'MERGE_SUCCESS',
@@ -324,10 +341,13 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 		};
 		self.postMessage(response, { transfer: [bytes] });
 	} catch (error) {
+		const workerErrorResponse = error instanceof MergeWorkerError ? error : null;
 		const response: MergeResponse = {
 			type: 'MERGE_ERROR',
 			code: 'MERGE_FAILED',
 			message: error instanceof Error ? error.message : 'The images could not be merged.',
+			errorKey: workerErrorResponse?.errorKey ?? 'mergeFailed',
+			errorParams: workerErrorResponse?.errorParams,
 		};
 		self.postMessage(response);
 	} finally {

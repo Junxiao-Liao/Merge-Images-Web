@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Scissors } from 'lucide-react';
 import { clampSeamOffset, type StitchPairPlan, type StitchPlan } from '../shared/types';
 import { useMergerStore } from '../store';
+import { useI18n } from '../lib/useI18n';
+import type { TranslationKey } from '../lib/i18n';
 import './SeamEditor.css';
 
 function clamp(value: number, min: number, max: number): number {
@@ -18,11 +20,13 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 	const rerunAutomaticAnalysis = useMergerStore((state) => state.rerunAutomaticAnalysis);
 	const status = useMergerStore((state) => state.status);
 	const progressStage = useMergerStore((state) => state.progressStage);
+	const progressStageParams = useMergerStore((state) => state.progressStageParams);
 	const [editingPairIndex, setEditingPairIndex] = useState<number | null>(null);
 	const [draftOffset, setDraftOffset] = useState(0);
 	const overlayRef = useRef<HTMLDivElement | null>(null);
 	const cutLineRef = useRef<HTMLDivElement | null>(null);
 	const dragRef = useRef<{ startY: number; startOffset: number } | null>(null);
+	const { t } = useI18n();
 	const editingPair =
 		editingPairIndex === null
 			? null
@@ -99,7 +103,7 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 	return (
 		<div className="seam-overlay" data-testid="seam-overlay" ref={overlayRef}>
 			<div className="seam-mode-toolbar">
-				<span>Seam edit</span>
+				<span>{t('seam.edit')}</span>
 				<button
 					className="button secondary small"
 					data-testid="rerun-analysis"
@@ -107,13 +111,15 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 					disabled={busy}
 					onClick={() => void rerunAutomaticAnalysis()}
 				>
-					Re-run automatic
+					{t('seam.rerunAutomatic')}
 				</button>
 			</div>
 			{plan.pairs.map((pair) => {
 				if (editingPair?.index === pair.index) return null;
 				const top = percentFor(pair.outputBoundaryY, plan.outputHeight);
-				const label = pair.accepted ? `Seam ${pair.index + 1}` : `Fallback pair ${pair.index + 1}`;
+				const label = pair.accepted
+					? t('seam.label', { index: pair.index + 1 })
+					: t('seam.fallbackLabel', { index: pair.index + 1 });
 				return pair.accepted ? (
 					<button
 						className="seam-marker"
@@ -121,7 +127,7 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 						key={pair.index}
 						type="button"
 						style={{ top: `${top}%` }}
-						aria-label={`Adjust seam ${pair.index + 1}`}
+						aria-label={t('seam.adjustAria', { index: pair.index + 1 })}
 						disabled={busy}
 						onClick={() => beginEdit(pair)}
 					>
@@ -133,7 +139,7 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 						data-testid={`seam-marker-${pair.index}`}
 						key={pair.index}
 						style={{ top: `${top}%` }}
-						title={pair.fallbackReason ?? 'Direct fallback'}
+						title={pair.fallbackReason ?? t('seam.directFallback')}
 					>
 						<span>{label}</span>
 					</div>
@@ -161,15 +167,15 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 									height: `${Math.max(0, bandBottomPercent - bandTopPercent)}%`,
 								}}
 							>
-								<span>valid overlap range</span>
+								<span>{t('seam.validOverlapRange')}</span>
 							</div>
 							<div className="seam-dim" style={{ top: `${bandBottomPercent}%`, bottom: 0 }} />
 							<div
-								aria-label={`Seam ${editingPair.index + 1} crop adjustment`}
+								aria-label={t('seam.cropAdjustmentAria', { index: editingPair.index + 1 })}
 								aria-valuemax={editingPair.validSeamOffsetMax}
 								aria-valuemin={editingPair.validSeamOffsetMin}
 								aria-valuenow={draftOffset}
-								aria-valuetext={`${draftOffset} pixels`}
+								aria-valuetext={`${draftOffset} px`}
 								className="seam-cut-line"
 								data-testid="seam-cut-line"
 								onKeyDown={keyDown}
@@ -202,7 +208,7 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 									transform: panelBelow ? 'translateY(14px)' : 'translateY(calc(-100% - 14px))',
 								}}
 							>
-								<output aria-label="Seam offset">{draftOffset}px</output>
+								<output aria-label={t('seam.offsetAria')}>{draftOffset}px</output>
 								<button
 									className="button primary"
 									data-testid="seam-confirm"
@@ -210,7 +216,7 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 									disabled={busy}
 									onClick={confirmEdit}
 								>
-									Confirm
+									{t('seam.confirm')}
 								</button>
 								<button
 									className="button secondary"
@@ -218,7 +224,7 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 									type="button"
 									onClick={cancelEdit}
 								>
-									Cancel
+									{t('seam.cancel')}
 								</button>
 								<button
 									className="button secondary"
@@ -227,13 +233,19 @@ export default function SeamOverlay({ plan }: { plan: StitchPlan }) {
 									disabled={busy || (editingPair.seamOffset === 0 && draftOffset === 0)}
 									onClick={resetEdit}
 								>
-									Reset seam
+									{t('seam.reset')}
 								</button>
 							</div>
 						</div>
 					);
 				})()}
-			{busy && <div className="seam-processing-note">{progressStage || 'Processing'}</div>}
+			{busy && (
+				<div className="seam-processing-note">
+					{progressStage
+						? t(`progress.${progressStage}` as TranslationKey, progressStageParams)
+						: t('seam.processing')}
+				</div>
+			)}
 		</div>
 	);
 }

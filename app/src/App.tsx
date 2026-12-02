@@ -25,7 +25,12 @@ export default function App() {
 	const view = useMergerStore((state) => state.view);
 	const result = useMergerStore((state) => state.result);
 	const theme = useMergerStore((state) => state.theme);
+	const language = useMergerStore((state) => state.language);
 	const setView = useMergerStore((state) => state.setView);
+
+	useEffect(() => {
+		document.documentElement.lang = language;
+	}, [language]);
 
 	useEffect(() => {
 		document.documentElement.dataset.theme = theme;

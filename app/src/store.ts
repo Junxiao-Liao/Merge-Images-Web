@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { mergeImages, recomposeStitchImages } from './lib/mergeClient';
+import { MergeClientError, mergeImages, recomposeStitchImages } from './lib/mergeClient';
+import { translate, type LanguageName, type TranslationKey } from './lib/i18n';
+import { initialLanguage } from './lib/language';
 import { categorizeFiles } from './lib/files';
 import {
 	DEFAULT_OPTIONS,
@@ -13,7 +15,7 @@ import {
 	type ThemeName,
 	type ViewName,
 } from './shared/types';
-import type { MergeSuccess } from './workers/types';
+import type { MergeProgressStage, MergeSuccess } from './workers/types';
 
 type MergeStatus = 'idle' | 'processing' | 'success' | 'error';
 
@@ -24,13 +26,15 @@ interface MergerStore {
 	background: BackgroundColor;
 	confidence: ScrollStitchConfidence;
 	status: MergeStatus;
-	progressStage: string;
+	progressStage: MergeProgressStage | null;
+	progressStageParams: Record<string, string | number>;
 	progressPercent: number;
 	result: MergeResult | null;
 	errorTitle: string | null;
 	errorMessage: string | null;
 	view: ViewName;
 	theme: ThemeName;
+	language: LanguageName;
 	addFiles: (files: File[]) => void;
 	removeImage: (id: string) => void;
 	moveImage: (id: string, offset: number) => void;
@@ -41,6 +45,7 @@ interface MergerStore {
 	setConfidence: (confidence: ScrollStitchConfidence) => void;
 	setView: (view: ViewName) => void;
 	setTheme: (theme: ThemeName) => void;
+	setLanguage: (language: LanguageName) => void;
 	dismissError: () => void;
 	resetAll: () => void;
 	startMerge: () => Promise<void>;
@@ -82,6 +87,17 @@ function resultFromResponse(response: MergeSuccess): MergeResult {
 	};
 }
 
+function localizedError(
+	language: LanguageName,
+	error: unknown,
+	fallbackKey: 'error.unknownMergeFailure' | 'error.unknownRecomposeFailure'
+): string {
+	if (error instanceof MergeClientError) {
+		return translate(language, `error.${error.errorKey}` as TranslationKey, error.errorParams);
+	}
+	return translate(language, fallbackKey);
+}
+
 function replaceResult(response: MergeSuccess): MergeResult {
 	const previousResult = useMergerStore.getState().result;
 	if (previousResult) URL.revokeObjectURL(previousResult.url);
@@ -95,13 +111,15 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 	background: DEFAULT_OPTIONS.background,
 	confidence: DEFAULT_OPTIONS.confidence,
 	status: 'idle',
-	progressStage: '',
+	progressStage: null,
+	progressStageParams: {},
 	progressPercent: 0,
 	result: null,
 	errorTitle: null,
 	errorMessage: null,
 	view: 'editor',
 	theme: initialTheme(),
+	language: initialLanguage(),
 	addFiles: (files) => {
 		const { supported, heicFiles } = categorizeFiles(files);
 		if (supported.length > 0) {
@@ -109,10 +127,10 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 		}
 		if (heicFiles.length > 0) {
 			const names = heicFiles.map((file) => file.name).join(', ');
-			set({
-				errorTitle: 'Unsupported Format',
-				errorMessage: `HEIC/HEIF format is not supported: ${names}. Please convert to PNG or JPEG first.`,
-			});
+			set((state) => ({
+				errorTitle: translate(state.language, 'error.unsupportedFormat'),
+				errorMessage: translate(state.language, 'error.heicUnsupported', { names }),
+			}));
 		}
 	},
 	removeImage: (id) => {
@@ -152,6 +170,10 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 		localStorage.setItem('merge-images-theme', theme);
 		set({ theme });
 	},
+	setLanguage: (language) => {
+		localStorage.setItem('merge-images-language', language);
+		set({ language });
+	},
 	dismissError: () =>
 		set({
 			errorTitle: null,
@@ -166,7 +188,8 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 			images: [],
 			result: null,
 			status: 'idle',
-			progressStage: '',
+			progressStage: null,
+			progressStageParams: {},
 			progressPercent: 0,
 			view: 'editor',
 		});
@@ -174,7 +197,12 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 	startMerge: async () => {
 		const state = get();
 		if (state.images.length < 2 || state.status === 'processing') return;
-		set({ status: 'processing', progressStage: 'Preparing images', progressPercent: 5 });
+		set({
+			status: 'processing',
+			progressStage: 'preparingImages',
+			progressStageParams: {},
+			progressPercent: 5,
+		});
 		try {
 			const response = await mergeImages(
 				state.images.map((image) => image.file),
@@ -184,11 +212,13 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 					background: state.background,
 					confidence: state.confidence,
 				},
-				(stage, percent) => set({ progressStage: stage, progressPercent: percent })
+				(stage, percent, params) =>
+					set({ progressStage: stage, progressStageParams: params ?? {}, progressPercent: percent })
 			);
 			set({
 				status: 'success',
-				progressStage: '',
+				progressStage: null,
+				progressStageParams: {},
 				progressPercent: 100,
 				result: replaceResult(response),
 				view: 'result',
@@ -196,10 +226,11 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 		} catch (error) {
 			set({
 				status: 'error',
-				progressStage: '',
+				progressStage: null,
+				progressStageParams: {},
 				progressPercent: 0,
-				errorTitle: 'Merge failed',
-				errorMessage: error instanceof Error ? error.message : 'The images could not be merged.',
+				errorTitle: translate(get().language, 'error.mergeFailed'),
+				errorMessage: localizedError(get().language, error, 'error.unknownMergeFailure'),
 			});
 		}
 	},
@@ -212,17 +243,24 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 		const editedPlan = stitchPlanWithSeamOffset(currentPlan, pairIndex, offset);
 		const editedPair = editedPlan.pairs.find((candidate) => candidate.index === pairIndex);
 		if (!editedPair || editedPair.seamOffset === pair.seamOffset) return;
-		set({ status: 'processing', progressStage: 'Recomposing image', progressPercent: 20 });
+		set({
+			status: 'processing',
+			progressStage: 'recomposingImage',
+			progressStageParams: {},
+			progressPercent: 20,
+		});
 		try {
 			const response = await recomposeStitchImages(
 				state.images.map((image) => image.file),
 				editedPlan,
 				state.background,
-				(stage, percent) => set({ progressStage: stage, progressPercent: percent })
+				(stage, percent, params) =>
+					set({ progressStage: stage, progressStageParams: params ?? {}, progressPercent: percent })
 			);
 			set({
 				status: 'success',
-				progressStage: '',
+				progressStage: null,
+				progressStageParams: {},
 				progressPercent: 100,
 				result: replaceResult(response),
 				view: 'result',
@@ -230,10 +268,11 @@ export const useMergerStore = create<MergerStore>((set, get) => ({
 		} catch (error) {
 			set({
 				status: 'error',
-				progressStage: '',
+				progressStage: null,
+				progressStageParams: {},
 				progressPercent: 0,
-				errorTitle: 'Seam adjustment failed',
-				errorMessage: error instanceof Error ? error.message : 'The image could not be recomposed.',
+				errorTitle: translate(get().language, 'error.seamAdjustmentFailed'),
+				errorMessage: localizedError(get().language, error, 'error.unknownRecomposeFailure'),
 			});
 		}
 	},

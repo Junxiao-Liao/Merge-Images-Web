@@ -1,5 +1,6 @@
 import { useState, type DragEvent, type KeyboardEvent } from 'react';
 import { ImagePlus } from 'lucide-react';
+import { useI18n } from '../lib/useI18n';
 
 interface DropZoneProps {
 	onSelect: () => void;
@@ -9,6 +10,7 @@ interface DropZoneProps {
 
 export default function DropZone({ onSelect, onFiles, compact = false }: DropZoneProps) {
 	const [active, setActive] = useState(false);
+	const { t } = useI18n();
 	const handleDrop = (event: DragEvent) => {
 		event.preventDefault();
 		setActive(false);
@@ -40,8 +42,8 @@ export default function DropZone({ onSelect, onFiles, compact = false }: DropZon
 				<ImagePlus size={compact ? 22 : 32} />
 			</div>
 			<div>
-				<strong>Drop images here or click to select</strong>
-				<span>PNG, JPG, GIF, WebP, TIFF supported</span>
+				<strong>{t('dropZone.title')}</strong>
+				<span>{t('dropZone.formats')}</span>
 			</div>
 		</div>
 	);

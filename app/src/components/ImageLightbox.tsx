@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react';
-import type { ImageItem } from '../shared/types';
 import { formatBytes, formatDimensions } from '../lib/format';
+import { useI18n } from '../lib/useI18n';
+
+interface LightboxImage {
+	id: string;
+	name: string;
+	size: number;
+	thumbnailUrl: string;
+}
 
 interface ImageLightboxProps {
-	images: ImageItem[];
+	images: LightboxImage[];
 	currentId: string;
 	onClose: () => void;
 	onNavigate: (id: string) => void;
@@ -23,6 +30,7 @@ export default function ImageLightbox({
 	const touchStartX = useRef<number | null>(null);
 	const [actualSize, setActualSize] = useState(false);
 	const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(null);
+	const { t, language } = useI18n();
 	const canNavigate = images.length > 1;
 	const navigate = useCallback(
 		(offset: number) => {
@@ -88,8 +96,9 @@ export default function ImageLightbox({
 
 	if (!image) return null;
 	const detail = dimensions
-		? `${formatDimensions(dimensions.width, dimensions.height)} • ${formatBytes(image.size)}`
-		: formatBytes(image.size);
+		? `${formatDimensions(dimensions.width, dimensions.height, language)} • ${formatBytes(image.size, language)}`
+		: formatBytes(image.size, language);
+	const zoomLabel = actualSize ? t('lightbox.fitImage') : t('lightbox.actualSize');
 	return (
 		<div className="lightbox-backdrop" data-testid="image-lightbox" onClick={onClose}>
 			<div
@@ -103,7 +112,7 @@ export default function ImageLightbox({
 				<div className="lightbox-toolbar">
 					<div className="lightbox-meta">
 						<span className="eyebrow">
-							{index + 1} of {images.length}
+							{t('lightbox.count', { current: index + 1, total: images.length })}
 						</span>
 						<strong id="lightbox-title" title={image.name}>
 							{image.name}
@@ -114,9 +123,9 @@ export default function ImageLightbox({
 						<button
 							className="icon-button"
 							type="button"
-							aria-label={actualSize ? 'Fit image to preview' : 'View actual size'}
+							aria-label={zoomLabel}
 							aria-pressed={actualSize}
-							title={actualSize ? 'Fit image to preview' : 'View actual size'}
+							title={zoomLabel}
 							onClick={() => setActualSize((value) => !value)}
 						>
 							{actualSize ? <ZoomOut size={18} /> : <ZoomIn size={18} />}
@@ -126,7 +135,7 @@ export default function ImageLightbox({
 							className="icon-button"
 							data-testid="lightbox-close"
 							type="button"
-							aria-label="Close image preview"
+							aria-label={t('lightbox.close')}
 							onClick={onClose}
 						>
 							<X size={18} />
@@ -134,7 +143,7 @@ export default function ImageLightbox({
 					</div>
 				</div>
 				<div
-					className="lightbox-stage"
+					className={`lightbox-stage ${canNavigate ? '' : 'single'}`}
 					onTouchStart={(event) => {
 						touchStartX.current = event.touches[0]?.clientX ?? null;
 					}}
@@ -146,15 +155,16 @@ export default function ImageLightbox({
 						navigate(delta < 0 ? 1 : -1);
 					}}
 				>
-					<button
-						className="lightbox-nav previous"
-						type="button"
-						aria-label="Previous image"
-						disabled={!canNavigate}
-						onClick={() => navigate(-1)}
-					>
-						<ChevronLeft size={22} />
-					</button>
+					{canNavigate && (
+						<button
+							className="lightbox-nav previous"
+							type="button"
+							aria-label={t('lightbox.previous')}
+							onClick={() => navigate(-1)}
+						>
+							<ChevronLeft size={22} />
+						</button>
+					)}
 					<div className={`lightbox-image-scroll ${actualSize ? 'actual-size' : ''}`}>
 						<img
 							data-testid="lightbox-image"
@@ -162,7 +172,7 @@ export default function ImageLightbox({
 							alt={image.name}
 							draggable={false}
 							onClick={() => {
-								if (!actualSize) navigate(1);
+								if (!actualSize && canNavigate) navigate(1);
 							}}
 							onLoad={(event) =>
 								setDimensions({
@@ -172,17 +182,20 @@ export default function ImageLightbox({
 							}
 						/>
 					</div>
-					<button
-						className="lightbox-nav next"
-						type="button"
-						aria-label="Next image"
-						disabled={!canNavigate}
-						onClick={() => navigate(1)}
-					>
-						<ChevronRight size={22} />
-					</button>
+					{canNavigate && (
+						<button
+							className="lightbox-nav next"
+							type="button"
+							aria-label={t('lightbox.next')}
+							onClick={() => navigate(1)}
+						>
+							<ChevronRight size={22} />
+						</button>
+					)}
 				</div>
-				<p className="lightbox-help">Click the image, use arrow keys, or swipe to navigate.</p>
+				<p className="lightbox-help">
+					{canNavigate ? t('lightbox.helpNavigate') : t('lightbox.helpSingle')}
+				</p>
 			</div>
 		</div>
 	);

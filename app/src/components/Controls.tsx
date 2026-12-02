@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { ArrowDown01, ArrowRightLeft, Scan, ScrollText, X } from 'lucide-react';
 import { useMergerStore } from '../store';
+import { useI18n } from '../lib/useI18n';
+import type { TranslationKey } from '../lib/i18n';
 import type {
 	BackgroundColor,
 	Direction,
@@ -8,16 +10,16 @@ import type {
 	ScrollStitchConfidence,
 } from '../shared/types';
 
-const backgrounds: { label: string; value: BackgroundColor }[] = [
-	{ label: 'Transparent', value: { r: 0, g: 0, b: 0, a: 0 } },
-	{ label: 'White', value: { r: 255, g: 255, b: 255, a: 255 } },
-	{ label: 'Black', value: { r: 0, g: 0, b: 0, a: 255 } },
+const backgrounds: { key: TranslationKey; value: BackgroundColor }[] = [
+	{ key: 'background.transparent', value: { r: 0, g: 0, b: 0, a: 0 } },
+	{ key: 'background.white', value: { r: 255, g: 255, b: 255, a: 255 } },
+	{ key: 'background.black', value: { r: 0, g: 0, b: 0, a: 255 } },
 ];
 
-const confidenceLevels: { label: string; value: ScrollStitchConfidence }[] = [
-	{ label: 'Low', value: 'low' },
-	{ label: 'Medium', value: 'medium' },
-	{ label: 'High', value: 'high' },
+const confidenceLevels: { key: TranslationKey; value: ScrollStitchConfidence }[] = [
+	{ key: 'confidence.low', value: 'low' },
+	{ key: 'confidence.medium', value: 'medium' },
+	{ key: 'confidence.high', value: 'high' },
 ];
 
 function sameColor(first: BackgroundColor, second: BackgroundColor): boolean {
@@ -40,6 +42,7 @@ export default function Controls({ open, onClose }: ControlsProps) {
 	const setMode = useMergerStore((state) => state.setMode);
 	const setBackground = useMergerStore((state) => state.setBackground);
 	const setConfidence = useMergerStore((state) => state.setConfidence);
+	const { t } = useI18n();
 	const closeRef = useRef<HTMLButtonElement>(null);
 	const restoreFocusRef = useRef<HTMLElement | null>(null);
 	const wasOpenRef = useRef(false);
@@ -66,7 +69,7 @@ export default function Controls({ open, onClose }: ControlsProps) {
 		return () => window.removeEventListener('keydown', handleKeyDown);
 	}, [open, onClose]);
 
-	const directionButton = (value: Direction, label: string, icon: React.ReactNode) => (
+	const directionButton = (value: Direction, key: TranslationKey, icon: React.ReactNode) => (
 		<button
 			type="button"
 			className={direction === value ? 'segment active' : 'segment'}
@@ -74,10 +77,10 @@ export default function Controls({ open, onClose }: ControlsProps) {
 			onClick={() => setDirection(value)}
 		>
 			{icon}
-			{label}
+			{t(key)}
 		</button>
 	);
-	const modeButton = (value: MergeMode, label: string, icon: React.ReactNode) => (
+	const modeButton = (value: MergeMode, key: TranslationKey, icon: React.ReactNode) => (
 		<button
 			type="button"
 			className={mode === value ? 'segment active' : 'segment'}
@@ -85,10 +88,10 @@ export default function Controls({ open, onClose }: ControlsProps) {
 			onClick={() => setMode(value)}
 		>
 			{icon}
-			{label}
+			{t(key)}
 		</button>
 	);
-	const confidenceButton = (level: { label: string; value: ScrollStitchConfidence }) => (
+	const confidenceButton = (level: { key: TranslationKey; value: ScrollStitchConfidence }) => (
 		<button
 			type="button"
 			key={level.value}
@@ -96,7 +99,7 @@ export default function Controls({ open, onClose }: ControlsProps) {
 			aria-pressed={confidence === level.value}
 			onClick={() => setConfidence(level.value)}
 		>
-			{level.label}
+			{t(level.key)}
 		</button>
 	);
 
@@ -110,56 +113,52 @@ export default function Controls({ open, onClose }: ControlsProps) {
 			>
 				<div className="panel-heading controls-heading">
 					<div>
-						<span className="eyebrow">Compose</span>
-						<h2 id="merge-options-title">Merge options</h2>
+						<span className="eyebrow">{t('controls.compose')}</span>
+						<h2 id="merge-options-title">{t('controls.title')}</h2>
 					</div>
 					<button
 						ref={closeRef}
 						className="icon-button sheet-close"
 						type="button"
-						aria-label="Close options"
+						aria-label={t('controls.close')}
 						onClick={onClose}
 					>
 						<X size={18} />
 					</button>
 				</div>
 				<div className="control-group">
-					<span className="control-label">Direction</span>
-					<div className="segmented" role="group" aria-label="Merge direction">
-						{directionButton('vertical', 'Vertical', <ArrowDown01 size={16} />)}
-						{directionButton('horizontal', 'Horizontal', <ArrowRightLeft size={16} />)}
+					<span className="control-label">{t('controls.direction')}</span>
+					<div className="segmented" role="group" aria-label={t('controls.directionAria')}>
+						{directionButton('vertical', 'direction.vertical', <ArrowDown01 size={16} />)}
+						{directionButton('horizontal', 'direction.horizontal', <ArrowRightLeft size={16} />)}
 					</div>
 				</div>
 				<div className="control-group">
-					<span className="control-label">Mode</span>
-					<div className="segmented" role="group" aria-label="Merge mode">
-						{modeButton('direct', 'Direct', <Scan size={16} />)}
-						{modeButton('scrollStitch', 'Scroll Stitch', <ScrollText size={16} />)}
+					<span className="control-label">{t('controls.mode')}</span>
+					<div className="segmented" role="group" aria-label={t('controls.modeAria')}>
+						{modeButton('direct', 'mode.direct', <Scan size={16} />)}
+						{modeButton('scrollStitch', 'mode.scrollStitch', <ScrollText size={16} />)}
 					</div>
 					<p className="control-help">
-						{mode === 'scrollStitch'
-							? 'Detects scrolling captures and removes repeated interface chrome and overlap. Unmatched inputs are merged directly.'
-							: 'Joins images in order without Scroll Stitch analysis.'}
+						{mode === 'scrollStitch' ? t('controls.scrollStitchHelp') : t('controls.directHelp')}
 					</p>
 				</div>
 				{mode === 'scrollStitch' && (
 					<div className="control-group">
-						<span className="control-label">Scroll Stitch confidence</span>
-						<div className="segmented three" role="group" aria-label="Scroll Stitch confidence">
+						<span className="control-label">{t('controls.confidence')}</span>
+						<div className="segmented three" role="group" aria-label={t('controls.confidenceAria')}>
 							{confidenceLevels.map(confidenceButton)}
 						</div>
-						<p className="control-help">
-							Low is conservative. High applies Scroll Stitch to more pairs.
-						</p>
+						<p className="control-help">{t('controls.confidenceHelp')}</p>
 					</div>
 				)}
 				<div className="control-group">
-					<span className="control-label">Background color</span>
-					<div className="color-row" role="group" aria-label="Background color">
+					<span className="control-label">{t('controls.background')}</span>
+					<div className="color-row" role="group" aria-label={t('controls.backgroundAria')}>
 						{backgrounds.map((preset) => (
 							<button
 								type="button"
-								key={preset.label}
+								key={preset.key}
 								className={`color-choice ${sameColor(background, preset.value) ? 'active' : ''} ${preset.value.a === 0 ? 'transparent' : ''}`}
 								style={
 									preset.value.a === 0
@@ -168,17 +167,17 @@ export default function Controls({ open, onClose }: ControlsProps) {
 												backgroundColor: `rgb(${preset.value.r} ${preset.value.g} ${preset.value.b})`,
 											}
 								}
-								aria-label={preset.label}
+								aria-label={t(preset.key)}
 								aria-pressed={sameColor(background, preset.value)}
-								title={preset.label}
+								title={t(preset.key)}
 								onClick={() => setBackground(preset.value)}
 							/>
 						))}
 					</div>
-					<p className="control-help">Used behind transparent pixels.</p>
+					<p className="control-help">{t('controls.backgroundHelp')}</p>
 				</div>
 				<button className="button secondary sheet-done" type="button" onClick={onClose}>
-					Done
+					{t('controls.done')}
 				</button>
 			</section>
 		</>

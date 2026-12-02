@@ -8,6 +8,7 @@ import {
 	type StitchPlan,
 	type StitchPairPlan,
 } from '../shared/types';
+import { workerError } from './errors';
 
 const INPUT_WIDTH = 224;
 const INPUT_HEIGHT = 384;
@@ -214,7 +215,8 @@ async function ensureModel(basePath: string): Promise<ModelContext> {
 		ort.env.wasm.numThreads = 1;
 		const fileName = 'models/scrollstitch-fp16.onnx';
 		const response = await fetch(absoluteUrl(`${basePath}${fileName}`));
-		if (!response.ok) throw new Error('The Scroll Stitch model could not be loaded.');
+		if (!response.ok)
+			throw workerError('modelLoadFailed', 'The Scroll Stitch model could not be loaded.');
 		const bytes = await response.arrayBuffer();
 		const [sha256, session] = await Promise.all([
 			sha256Hex(bytes),
@@ -244,7 +246,7 @@ function canvasFor(
 ): [OffscreenCanvas, OffscreenCanvasRenderingContext2D] {
 	const canvas = new OffscreenCanvas(width, height);
 	const context = canvas.getContext('2d');
-	if (!context) throw new Error('Canvas rendering is unavailable.');
+	if (!context) throw workerError('canvasUnavailable', 'Canvas rendering is unavailable.');
 	return [canvas, context];
 }
 
@@ -1040,7 +1042,7 @@ function chooseLowEnergySeam(
 		};
 		if (!best || candidate.totalCutCost < best.totalCutCost - 1e-12) best = candidate;
 	}
-	if (!best) throw new Error('empty valid overlap range');
+	if (!best) throw workerError('analysisFailed', 'Scroll Stitch analysis could not be completed.');
 	return best;
 }
 
@@ -1453,7 +1455,11 @@ export async function analyzeScrollStitchPlan(
 	direction: Direction,
 	confidence: ScrollStitchConfidence,
 	basePath: string,
-	onProgress?: (stage: string, percent: number) => void
+	onProgress?: (
+		stage: 'analyzingPair',
+		percent: number,
+		params?: Record<string, string | number>
+	) => void
 ): Promise<ScrollStitchAnalysis> {
 	const horizontal = direction === 'horizontal';
 	const model = await ensureModel(basePath);
@@ -1462,10 +1468,10 @@ export async function analyzeScrollStitchPlan(
 	const threshold = thresholdForConfidence(confidence);
 	const pairs: StitchPairPlan[] = [];
 	for (let index = 0; index < working.length - 1; index++) {
-		onProgress?.(
-			`Analyzing pair ${index + 1} of ${working.length - 1}`,
-			20 + Math.round((index / Math.max(1, working.length - 1)) * 35)
-		);
+		onProgress?.('analyzingPair', 20 + Math.round((index / Math.max(1, working.length - 1)) * 35), {
+			current: index + 1,
+			total: working.length - 1,
+		});
 		const first = working[index];
 		const second = working[index + 1];
 		const prediction = await inferPair(model.session, first, second);

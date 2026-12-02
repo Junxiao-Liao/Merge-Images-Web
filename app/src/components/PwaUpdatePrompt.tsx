@@ -1,9 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { activatePwaUpdate, getPwaUpdateSnapshot, subscribePwaUpdates } from '../lib/pwaUpdate';
+import { useI18n } from '../lib/useI18n';
 import './PwaUpdatePrompt.css';
 
 export default function PwaUpdatePrompt() {
 	const snapshot = useSyncExternalStore(subscribePwaUpdates, getPwaUpdateSnapshot);
+	const { t } = useI18n();
 	if (!snapshot.updateAvailable && !snapshot.reloadBlocked) return null;
 	const activating = snapshot.updateActivating && !snapshot.reloadBlocked;
 	return (
@@ -20,14 +22,14 @@ export default function PwaUpdatePrompt() {
 						: 'available'
 			}
 		>
-			<span>New version available</span>
+			<span>{t('pwa.newVersion')}</span>
 			<button
 				type="button"
 				data-testid="update-reload-button"
 				disabled={activating}
 				onClick={() => activatePwaUpdate(true)}
 			>
-				{activating ? 'Updating…' : 'Reload'}
+				{activating ? t('pwa.updating') : t('pwa.reload')}
 			</button>
 		</div>
 	);

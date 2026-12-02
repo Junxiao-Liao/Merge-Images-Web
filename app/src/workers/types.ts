@@ -6,6 +6,30 @@ import type {
 	StitchPlan,
 } from '../shared/types';
 
+export type MergeProgressStage =
+	| 'preparingImages'
+	| 'decodingImages'
+	| 'analyzingScrollingCaptures'
+	| 'analyzingPair'
+	| 'composingImage'
+	| 'recomposingImage'
+	| 'encodingPng';
+
+export type MergeErrorKey =
+	| 'decodeTiffEmpty'
+	| 'decodeImage'
+	| 'needTwoImages'
+	| 'invalidOutputDimensions'
+	| 'outputTooLarge'
+	| 'canvasUnavailable'
+	| 'unsupportedStitchPlanVersion'
+	| 'stitchPlanMismatch'
+	| 'modelLoadFailed'
+	| 'analysisFailed'
+	| 'workerStopped'
+	| 'mergeInProgress'
+	| 'mergeFailed';
+
 export interface MergeOptionsMessage {
 	direction: Direction;
 	mode: MergeMode;
@@ -42,12 +66,15 @@ export interface MergeError {
 	type: 'MERGE_ERROR';
 	code: string;
 	message: string;
+	errorKey: MergeErrorKey;
+	errorParams?: Record<string, string | number>;
 	fileIndex?: number;
 }
 
 export interface MergeProgress {
 	type: 'MERGE_PROGRESS';
-	stage: string;
+	stage: MergeProgressStage;
+	stageParams?: Record<string, string | number>;
 	percent: number;
 }
 
