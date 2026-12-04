@@ -1414,8 +1414,23 @@ img {
 		justify-self: stretch;
 	}
 
-	.app-shell .build-diagnostics,
-	.app-shell .pwa-update-prompt {
+	.app-shell-editor .build-diagnostics,
+	.app-shell-editor .pwa-update-prompt {
 		bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.app-shell-result .build-diagnostics {
+		position: static;
+		flex-direction: column;
+		max-width: calc(100vw - 24px);
+		margin: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.app-shell-result .build-diagnostics[open] {
+		width: min(430px, calc(100vw - 24px));
+	}
+
+	.app-shell-result .build-diagnostics-panel {
+		margin: 6px 0 0;
 	}
 }

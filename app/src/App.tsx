@@ -60,10 +60,11 @@ export default function App() {
 		}
 	}, [view, result, setView]);
 
+	const resultVisible = view === 'result' && result !== null;
 	return (
-		<div className="app-shell">
+		<div className={resultVisible ? 'app-shell app-shell-result' : 'app-shell app-shell-editor'}>
 			<Header />
-			<main className="app-main">{view === 'result' && result ? <ResultView /> : <Editor />}</main>
+			<main className="app-main">{resultVisible ? <ResultView /> : <Editor />}</main>
 			<ErrorDialog />
 			<BuildDiagnostics />
 			<PwaUpdatePrompt />

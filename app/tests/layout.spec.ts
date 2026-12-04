@@ -200,4 +200,55 @@ test.describe('Mobile layout at 390px', () => {
 		await expect(page.getByRole('button', { name: 'Clear' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Add More Images' })).toBeVisible();
 	});
+
+	test('keeps tall result previews usable and clear of diagnostics', async ({ page }) => {
+		await page.goto('/');
+		await page
+			.getByTestId('file-input')
+			.setInputFiles([
+				path.join(fixturesDir, 'mobile-comment-frame-1.png'),
+				path.join(fixturesDir, 'mobile-comment-frame-2.png'),
+			]);
+		await expect(page.getByTestId('image-item')).toHaveCount(2);
+		await page.locator('.options-trigger').click();
+		await page.getByRole('button', { name: 'Direct', exact: true }).click();
+		await page.getByRole('button', { name: 'Done' }).click();
+		await page.getByTestId('merge-button').click();
+		await expect(page.getByTestId('preview')).toBeVisible({ timeout: 30000 });
+		await expect
+			.poll(async () =>
+				page.evaluate(() => {
+					const frame = document.querySelector('[data-testid="seam-preview-frame"]');
+					if (!frame) throw new Error('result preview frame missing');
+					return frame.getBoundingClientRect().width;
+				})
+			)
+			.toBeGreaterThan(300);
+		const metrics = await page.evaluate(() => {
+			const surface = document.querySelector('.preview-surface');
+			const frame = document.querySelector('[data-testid="seam-preview-frame"]');
+			const panel = document.querySelector('[data-testid="preview"]');
+			const diagnostics = document.querySelector('[data-testid="build-diagnostics"]');
+			if (!surface || !frame || !panel || !diagnostics)
+				throw new Error('result layout elements missing');
+			const frameBounds = frame.getBoundingClientRect();
+			const panelBounds = panel.getBoundingClientRect();
+			const diagnosticsBounds = diagnostics.getBoundingClientRect();
+			return {
+				frameWidth: frameBounds.width,
+				frameHeight: frameBounds.height,
+				surfaceClientWidth: surface.clientWidth,
+				surfaceClientHeight: surface.clientHeight,
+				surfaceScrollWidth: surface.scrollWidth,
+				surfaceScrollHeight: surface.scrollHeight,
+				panelBottom: panelBounds.bottom,
+				diagnosticsTop: diagnosticsBounds.top,
+			};
+		});
+		expect(metrics.frameWidth).toBeLessThanOrEqual(metrics.surfaceClientWidth + 1);
+		expect(metrics.surfaceScrollWidth).toBeLessThanOrEqual(metrics.surfaceClientWidth + 1);
+		expect(metrics.frameHeight).toBeGreaterThan(metrics.surfaceClientHeight);
+		expect(metrics.surfaceScrollHeight).toBeGreaterThan(metrics.surfaceClientHeight);
+		expect(metrics.diagnosticsTop).toBeGreaterThanOrEqual(metrics.panelBottom - 1);
+	});
 });

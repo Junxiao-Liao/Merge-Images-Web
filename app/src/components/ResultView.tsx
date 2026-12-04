@@ -47,6 +47,8 @@ function readContentBox(element: HTMLElement) {
 
 type ActionMessageKey = 'result.copied' | 'result.copyFailed' | 'result.shareFailed';
 
+const desktopFitMedia = '(min-width: 1021px)';
+
 export default function ResultView() {
 	const result = useMergerStore((state) => state.result);
 	const status = useMergerStore((state) => state.status);
@@ -57,6 +59,7 @@ export default function ResultView() {
 	const [actionMessageKey, setActionMessageKey] = useState<ActionMessageKey | null>(null);
 	const [lightboxOpen, setLightboxOpen] = useState(false);
 	const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
+	const [desktopFit, setDesktopFit] = useState(() => window.matchMedia(desktopFitMedia).matches);
 	const surfaceRef = useRef<HTMLDivElement>(null);
 	const { t, language } = useI18n();
 
@@ -68,6 +71,14 @@ export default function ResultView() {
 		const observer = new ResizeObserver(update);
 		observer.observe(element);
 		return () => observer.disconnect();
+	}, []);
+
+	useEffect(() => {
+		const media = window.matchMedia(desktopFitMedia);
+		const update = () => setDesktopFit(media.matches);
+		update();
+		media.addEventListener('change', update);
+		return () => media.removeEventListener('change', update);
 	}, []);
 
 	const lightboxImages = useMemo(
@@ -89,10 +100,11 @@ export default function ResultView() {
 	const stitchPlan = result.stitchPlan;
 	const verticalSeams = stitchPlan?.direction === 'vertical';
 	const busy = status === 'processing';
+	const widthFitScale = viewportSize.width > 0 ? Math.min(1, viewportSize.width / result.width) : 1;
 	const fitScale =
-		viewportSize.width > 0 && viewportSize.height > 0
-			? Math.min(1, viewportSize.width / result.width, viewportSize.height / result.height)
-			: 1;
+		desktopFit && viewportSize.height > 0
+			? Math.min(widthFitScale, viewportSize.height / result.height)
+			: widthFitScale;
 	const displayScale = zoomScale ?? fitScale;
 	const frameWidth = Math.max(1, Math.round(result.width * displayScale));
 	const displayPercent = Math.max(1, Math.round(displayScale * 100));
