@@ -14,8 +14,8 @@ const INPUT_WIDTH = 224;
 const INPUT_HEIGHT = 384;
 const MEAN = [0.485, 0.456, 0.406];
 const STD = [0.229, 0.224, 0.225];
-const POSTPROCESS_VERSION = '0.1.0';
-const POSTPROCESS_CONFIG_HASH = '9fb9f969905ebc7c1a0083f1effa665fe9b5cd94e13cf62aff6393996b349d38';
+const POSTPROCESS_VERSION = '0.2.0';
+const POSTPROCESS_CONFIG_HASH = '81807c8e4c5c0d4f305b0cfeb3d6383cfeea35230bbaecdaee88d950c6a0beda';
 const POSTPROCESS_CONFIG = {
 	input: {
 		minWidthPx: 64,
@@ -144,6 +144,11 @@ interface ChromeGuard {
 	topRepeatedRows: number;
 	bottomRepeatedRows: number;
 	probeRows: number;
+}
+
+interface ContentWindow {
+	top: number;
+	end: number;
 }
 
 interface AlignmentScore {
@@ -753,6 +758,63 @@ function detectZeroShiftChrome(first: VerticalProfile, second: VerticalProfile):
 	};
 }
 
+function repeatedTranslucentChrome(profiles: VerticalProfile[]): ContentWindow | null {
+	const { height, width, sourceWidth } = profiles[0];
+	if (
+		profiles.length < 3 ||
+		sourceWidth < 160 ||
+		height < 1.6 * sourceWidth ||
+		profiles.some((profile) => profile.height !== height || profile.sourceWidth !== sourceWidth)
+	)
+		return null;
+	const block = Math.max(4, pythonRound(height / 256));
+	const probe = pythonRound(height * 0.2);
+	const minimumMatches = Math.max(4, pythonRound(width * 0.012));
+	function matchedRow(y: number): boolean {
+		let matches = 0;
+		const offset = y * width;
+		for (let x = offset + 1; x < offset + width; x++) {
+			let low = Infinity;
+			let high = -Infinity;
+			for (const { luma } of profiles) {
+				const gradient = luma[x] - luma[x - 1];
+				low = Math.min(low, gradient);
+				high = Math.max(high, gradient);
+			}
+			const minMagnitude = Math.min(Math.abs(low), Math.abs(high));
+			const maxMagnitude = Math.max(Math.abs(low), Math.abs(high));
+			if (
+				minMagnitude >= 8 &&
+				high - low <= Math.max(5, 0.35 * maxMagnitude) &&
+				++matches >= minimumMatches
+			)
+				return true;
+		}
+		return false;
+	}
+	function matchedBlock(start: number): boolean {
+		let rows = 0;
+		for (let y = start; y < start + block; y++) if (matchedRow(y)) rows++;
+		return rows * 2 >= block;
+	}
+	let top = 0;
+	let end = height;
+	let topBlocks = 0;
+	let bottomBlocks = 0;
+	for (let offset = 0; offset + block <= probe; offset += block) {
+		if (matchedBlock(offset)) {
+			top = offset + block;
+			topBlocks++;
+		}
+		if (matchedBlock(height - offset - block)) {
+			end = height - offset - block;
+			bottomBlocks++;
+		}
+	}
+	if (topBlocks < 3 || bottomBlocks < 3) return null;
+	return { top: top + pythonRound(height * 0.017), end: end - pythonRound(height * 0.015) };
+}
+
 function trimmedMean(values: number[], fraction: number): number {
 	if (values.length === 0) return 0;
 	const sorted = [...values].sort((first, second) => first - second);
@@ -1139,7 +1201,8 @@ function analyzeAcceptedPair(
 	second: WorkingImage,
 	firstProfile: VerticalProfile,
 	secondProfile: VerticalProfile,
-	prediction: PairPrediction
+	prediction: PairPrediction,
+	contentWindow?: ContentWindow
 ): void {
 	const acceptance = POSTPROCESS_CONFIG.acceptance;
 	const guard = detectZeroShiftChrome(firstProfile, secondProfile);
@@ -1162,12 +1225,12 @@ function analyzeAcceptedPair(
 		secondBottomCrop,
 		Math.max(0, secondHeight - acceptance.minOverlapRows - 1)
 	);
-	const secondTopY = Math.min(
-		secondTopCropGuard,
-		Math.max(0, secondHeight - acceptance.minOverlapRows - 1)
-	);
-	const firstBottomEnd = firstHeight - firstBottomCrop;
-	const secondBottomEnd = secondHeight - secondBottomCrop;
+	const secondTopY =
+		contentWindow?.top ??
+		Math.min(secondTopCropGuard, Math.max(0, secondHeight - acceptance.minOverlapRows - 1));
+	const firstBottomEnd = contentWindow?.end ?? firstHeight - firstBottomCrop;
+	const secondBottomEnd = contentWindow?.end ?? secondHeight - secondBottomCrop;
+	if (contentWindow) firstBottomCrop = firstHeight - firstBottomEnd;
 	const scrollPrior = pythonRound(finiteScalar(prediction.scrollShiftNorm) * secondHeight);
 	const cropPrior = firstHeight - neuralFirstBottomCrop - neuralSecondTopCrop;
 	const refinement = refineShift(
@@ -1212,6 +1275,16 @@ function analyzeAcceptedPair(
 		markFallback(pair, 'ambiguous_shift_peak');
 		return;
 	}
+	if (
+		contentWindow &&
+		(best.cost > 0.12 ||
+			best.gradientCorrelation < 0.9 ||
+			refinement.peakMargin < 0.65 ||
+			best.overlapRows < Math.max(64, pythonRound(secondHeight * 0.1)))
+	) {
+		markFallback(pair, 'weak_translucent_chrome_retry');
+		return;
+	}
 	const seam = chooseLowEnergySeam(
 		firstProfile,
 		secondProfile,
@@ -1226,6 +1299,7 @@ function analyzeAcceptedPair(
 	const floatingSuspected = floatingBottomSuspected(firstProfile, firstBottomEnd);
 	const unrecoverable = floatingSuspected ? Math.max(0, firstBottomCrop - best.overlapRows) : 0;
 	const warnings: string[] = [];
+	if (contentWindow) warnings.push('fixed_translucent_chrome_trimmed');
 	if (unrecoverable) warnings.push('possible_unrecoverable_bottom_occlusion');
 	if (best.cost > POSTPROCESS_CONFIG.confidenceWarnings.alignmentCost) {
 		warnings.push('alignment_cost_near_limit');
@@ -1294,8 +1368,12 @@ function analyzeAcceptedPair(
 	pair.appliedFirstBottomCrop = automaticFirstBottomCrop;
 	pair.appliedSecondTopCrop = automaticSecondTopCrop;
 	pair.seamOffset = 0;
-	pair.validSeamOffsetMin = minimumOffset;
-	pair.validSeamOffsetMax = maximumOffset;
+	pair.validSeamOffsetMin = contentWindow
+		? Math.max(minimumOffset, best.validSecondSeamMinY - secondY)
+		: minimumOffset;
+	pair.validSeamOffsetMax = contentWindow
+		? Math.min(maximumOffset, best.validSecondSeamMaxY - secondY)
+		: maximumOffset;
 	pair.lowEnergyOffset = seam.canonicalSecondY - seam.secondY;
 	pair.confidenceValue = confidenceValue;
 	pair.confidenceLevel = confidenceLevel;
@@ -1311,7 +1389,8 @@ function analyzePair(
 	firstProfile: VerticalProfile,
 	secondProfile: VerticalProfile,
 	prediction: PairPrediction,
-	threshold: number
+	threshold: number,
+	contentWindow?: ContentWindow
 ): StitchPairPlan {
 	const pair = basePair(index, first, second, prediction);
 	const input = POSTPROCESS_CONFIG.input;
@@ -1349,7 +1428,7 @@ function analyzePair(
 		markFallback(pair, 'reverse_direction_preferred_or_uncertain');
 		return pair;
 	}
-	analyzeAcceptedPair(pair, first, second, firstProfile, secondProfile, prediction);
+	analyzeAcceptedPair(pair, first, second, firstProfile, secondProfile, prediction, contentWindow);
 	return pair;
 }
 
@@ -1357,6 +1436,10 @@ function refreshInputCrops(plan: StitchPlan): void {
 	for (const input of plan.inputs) {
 		input.appliedTopCrop = 0;
 		input.appliedBottomCrop = 0;
+	}
+	if (plan.edgeTrim && plan.pairs.every((pair) => pair.accepted)) {
+		plan.inputs[0].appliedTopCrop = plan.edgeTrim.top;
+		plan.inputs[plan.inputs.length - 1].appliedBottomCrop = plan.edgeTrim.bottom;
 	}
 	for (const pair of plan.pairs) {
 		if (!pair.accepted) continue;
@@ -1467,6 +1550,7 @@ export async function analyzeScrollStitchPlan(
 	const profiles = working.map((item) => createVerticalProfile(item));
 	const threshold = thresholdForConfidence(confidence);
 	const pairs: StitchPairPlan[] = [];
+	const predictions: PairPrediction[] = [];
 	for (let index = 0; index < working.length - 1; index++) {
 		onProgress?.('analyzingPair', 20 + Math.round((index / Math.max(1, working.length - 1)) * 35), {
 			current: index + 1,
@@ -1475,6 +1559,7 @@ export async function analyzeScrollStitchPlan(
 		const first = working[index];
 		const second = working[index + 1];
 		const prediction = await inferPair(model.session, first, second);
+		predictions.push(prediction);
 		pairs.push(
 			analyzePair(index, first, second, profiles[index], profiles[index + 1], prediction, threshold)
 		);
@@ -1505,6 +1590,52 @@ export async function analyzeScrollStitchPlan(
 		pairs,
 	};
 	enforceSequenceConsistency(plan);
+	if (
+		!horizontal &&
+		pairs.some((pair) => !pair.accepted) &&
+		pairs.every(
+			(pair) =>
+				pair.accepted ||
+				['weak_gradient_correlation', 'weak_alignment_cost', 'no_verifiable_overlap'].includes(
+					pair.fallbackReason ?? ''
+				)
+		)
+	) {
+		const window = repeatedTranslucentChrome(profiles);
+		if (window) {
+			const retry = predictions.map((prediction, index) =>
+				analyzePair(
+					index,
+					working[index],
+					working[index + 1],
+					profiles[index],
+					profiles[index + 1],
+					prediction,
+					threshold,
+					window
+				)
+			);
+			if (
+				retry.every(
+					(pair, index) =>
+						pair.accepted &&
+						(!pairs[index].accepted ||
+							Math.abs(pair.refinedScrollShift - pairs[index].refinedScrollShift) <= 2)
+				) &&
+				profiles.every((profile, index) => {
+					const top = index === 0 ? window.top : retry[index - 1].automaticSecondTopCrop;
+					const end =
+						index === retry.length
+							? window.end
+							: profile.height - retry[index].automaticFirstBottomCrop;
+					return end - top >= 8;
+				})
+			) {
+				plan.pairs = retry;
+				plan.edgeTrim = { top: window.top, bottom: profiles[0].height - window.end };
+			}
+		}
+	}
 	refreshInputCrops(plan);
 	return { items: working, plan, horizontal };
 }

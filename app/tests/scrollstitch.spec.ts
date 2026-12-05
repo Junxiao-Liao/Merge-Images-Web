@@ -25,6 +25,18 @@ test.describe('Scroll Stitch', () => {
 		expect(Number(dimensions?.[1].replaceAll(',', ''))).toBe(375);
 		expect(Math.abs(Number(dimensions?.[2].replaceAll(',', '')) - 1291)).toBeLessThanOrEqual(8);
 	});
+
+	test('recovers a long sequence with fixed translucent top and bottom bars', async ({ page }) => {
+		test.setTimeout(90000);
+		await mergeFiles(
+			page,
+			[1, 2, 3, 4].map((index) => `translucent-chrome-frame-${index}.png`)
+		);
+		await expect(page.getByTestId('preview')).toContainText('1,290 x 6,634 pixels');
+		const diagnostics = page.getByTestId('stitch-diagnostics');
+		await expect(diagnostics.locator('.fallback-state')).toHaveCount(0);
+		await expect(diagnostics.getByText(/fixed_translucent_chrome_trimmed/)).toHaveCount(3);
+	});
 });
 
 test.describe('Scroll Stitch horizontal', () => {

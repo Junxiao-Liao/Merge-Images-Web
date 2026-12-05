@@ -111,6 +111,7 @@ export interface StitchPlan {
 	postprocessor: StitchPostprocessorInfo;
 	inputs: StitchInputPlan[];
 	pairs: StitchPairPlan[];
+	edgeTrim?: { top: number; bottom: number };
 }
 
 export interface MergeResult {
